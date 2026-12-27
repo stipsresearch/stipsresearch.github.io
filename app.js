@@ -93,7 +93,7 @@ const FAQS_DB = [
     },
     {
         q: "How do Proware staff update stock counts?",
-        a: "Sign in as Proware Staff (or use Switch to Staff View in your profile menu), then open the Manage Stock tab to adjust size quantities and print stock reports."
+        a: "Sign in with an account that has Proware Staff or Administrator access, then open the Manage Stock tab to adjust size quantities and print stock reports."
     },
     {
         q: "When is the STI Ortigas-Cainta Proware Shop open?",
@@ -108,13 +108,7 @@ const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "Ju
 let PRODUCTS_DB = cloneProducts(DEFAULT_PRODUCTS);
 
 let AppState = {
-    currentUser: {
-        role: "student", // "student" or "staff"
-        name: "Ralphcj Paulino",
-        id: "02000300183",
-        section: "BSCS-401A"
-    },
-    loginRole: "student",
+    currentUser: null,
     savedItems: [],
     currentView: "home",
     selectedFilters: {
@@ -125,13 +119,16 @@ let AppState = {
         query: ""
     },
     calendarDate: {
-        year: 2026,
-        month: 8 // September (0-based index)
+        year: new Date().getFullYear(),
+        month: new Date().getMonth()
     },
+    calendarEvents: [],
+    calendarLoading: false,
+    calendarError: "",
     popupProductId: null,
     popupSelectedSize: null,
     notifications: [
-        { id: "not-1", date: "Today", text: "Welcome to STIPS! Check Proware stock & size recommendations before visiting." }
+        { id: "not-1", date: "Today", text: "Welcome to STIPS! Check Proware stock & size recommendations before visiting.", read: false }
     ]
 };
 
@@ -157,6 +154,8 @@ document.addEventListener("DOMContentLoaded", () => {
         heightInput.addEventListener("input", updateHeightFeetPreview);
         updateHeightFeetPreview();
     }
+
+    initializeSupabaseAuth();
 
     // Close modal when pressing Escape key
     document.addEventListener("keydown", (event) => {
@@ -186,7 +185,18 @@ function loadSavedData() {
 
         const savedNotis = localStorage.getItem("stips_notifications");
         if (savedNotis) {
-            AppState.notifications = JSON.parse(savedNotis);
+            const parsedNotifications = JSON.parse(savedNotis);
+            if (Array.isArray(parsedNotifications)) {
+                AppState.notifications = parsedNotifications
+                    .filter(item => item && typeof item.text === "string")
+                    .slice(0, 10)
+                    .map(item => ({
+                        id: String(item.id || `not-${Date.now()}`),
+                        date: String(item.date || ""),
+                        text: item.text,
+                        read: item.read === true
+                    }));
+            }
         }
     } catch (err) {
         console.warn("Could not load saved data:", err);
@@ -253,14 +263,34 @@ function getProductDisplayStatus(product, sizeFilter = "all") {
     return { qty: totalQty, key: "in-stock", label: "In Stock", badgeClass: "badge-success", pillClass: "in" };
 }
 
-// Render product image (stays blank if the .png file is not added yet)
+// Keep product cards visually complete when a local product photo is unavailable.
 function getProductImageMarkup(product) {
-    if (!product.image) return "";
-    return `<img src="${product.image}" alt="${product.name}" onerror="this.style.display='none'">`;
+    const placeholder = `
+        <div class="product-image-placeholder" aria-hidden="true">
+            <span class="product-image-placeholder-mark">STI</span>
+            <span class="product-image-placeholder-label">PROWARE COLLECTION</span>
+        </div>
+    `;
+    if (!product.image) return placeholder;
+    return `${placeholder}<img src="${product.image}" alt="${product.name}" onload="this.parentElement.classList.add('has-product-image')" onerror="this.remove()">`;
 }
 
 // Page router
 function switchPage(pageId) {
+    if (pageId !== "login" && !AppState.currentUser) {
+        pageId = "login";
+    }
+    if (pageId === "inventory" && !hasInventoryAccess()) {
+        showNotification(AppState.currentUser
+            ? "Stock management is only available to Proware Staff and Administrators."
+            : "Sign in with an authorized account to manage stock.", "warning");
+        pageId = AppState.currentUser ? "home" : "login";
+    }
+    if (pageId === "accounts" && !isCurrentUserAdmin()) {
+        showNotification("Account management is only available to Administrators.", "warning");
+        pageId = AppState.currentUser ? "home" : "login";
+    }
+
     window.scrollTo({ top: 0, behavior: "smooth" });
 
     document.querySelectorAll(".nav-item").forEach(item => item.classList.remove("active"));
@@ -276,7 +306,8 @@ function switchPage(pageId) {
     if (pageId === "login") {
         document.getElementById("portal-view").classList.remove("active");
         document.getElementById("login-view").style.display = "flex";
-        setTimeout(() => document.getElementById("login-view").classList.add("active"), 40);
+        animatePageIn(document.getElementById("login-view"));
+        toggleDropdown();
         return;
     }
 
@@ -288,102 +319,281 @@ function switchPage(pageId) {
     const targetPage = document.getElementById(`page-${pageId}`);
     if (targetPage) {
         targetPage.style.display = "flex";
-        setTimeout(() => targetPage.classList.add("active"), 40);
+        animatePageIn(targetPage);
     }
 
     if (pageId === "size-guide") {
         calculateSizeRecommendation();
     } else if (pageId === "inventory") {
         renderInventoryManager();
+    } else if (pageId === "accounts") {
+        loadAdminAccounts();
     }
 
     toggleDropdown();
 }
 
-// Role selection & Login handling
-function selectLoginRole(role) {
-    AppState.loginRole = role;
-    document.getElementById("role-btn-student").classList.toggle("active", role === "student");
-    document.getElementById("role-btn-staff").classList.toggle("active", role === "staff");
+function animatePageIn(page) {
+    if (!page) return;
+    requestAnimationFrame(() => requestAnimationFrame(() => page.classList.add("active")));
+}
 
-    const idInput = document.getElementById("student-username");
-    const idLabel = document.getElementById("login-id-label");
+let supabaseClient = null;
+let authMode = "signin";
+let calendarLoadToken = 0;
 
-    if (role === "staff") {
-        idLabel.innerText = "Staff ID / Email";
-        idInput.value = "STAFF-001";
-    } else {
-        idLabel.innerText = "Student ID / Email";
-        idInput.value = "02000300183";
+function setAuthConfigStatus(message, isError = false) {
+    const status = document.getElementById("auth-config-status");
+    if (!status) return;
+    status.textContent = message;
+    status.hidden = !message;
+    status.classList.toggle("error", isError);
+}
+
+async function initializeSupabaseAuth() {
+    try {
+        const config = window.STIPS_SUPABASE_CONFIG || {};
+        if (!window.supabase || !config.url || !config.anonKey) {
+            setAuthConfigStatus(window.supabase
+                ? "Authentication is not configured yet. Add your Supabase project URL and public anon key to supabase-config.js."
+                : "The Supabase client could not load. Check your internet connection and reload the page.", true);
+            return;
+        }
+
+        supabaseClient = window.supabase.createClient(config.url, config.anonKey);
+        supabaseClient.auth.onAuthStateChange(event => {
+            if (event === "SIGNED_OUT") {
+                AppState.currentUser = null;
+                AppState.calendarEvents = [];
+                AppState.calendarLoading = false;
+                AppState.calendarError = "";
+                calendarLoadToken += 1;
+                syncUserProfileUI();
+                switchPage("login");
+            }
+        });
+        await restoreSupabaseSession();
+    } catch (error) {
+        setAuthConfigStatus(`Could not initialize sign-in: ${error.message}`, true);
+    } finally {
+        finishAppBoot();
     }
 }
 
-function handleLogin() {
-    const userId = document.getElementById("student-username").value.trim();
-    if (!userId) return;
+function finishAppBoot() {
+    const screen = document.getElementById("app-boot-screen");
+    if (!screen || screen.classList.contains("is-hidden")) return;
+    screen.classList.add("is-hidden");
+    screen.setAttribute("aria-hidden", "true");
+    window.setTimeout(() => screen.remove(), 260);
+}
 
-    AppState.currentUser.id = userId;
+async function restoreSupabaseSession() {
+    try {
+        const { data, error } = await supabaseClient.auth.getSession();
+        if (error) throw error;
+        if (data.session) {
+            await openAuthenticatedSession(data.session.user);
+        }
+    } catch (error) {
+        setAuthConfigStatus(`Could not restore your session: ${error.message}`, true);
+    }
+}
 
-    if (AppState.loginRole === "staff" || userId.toUpperCase().startsWith("STAFF")) {
-        AppState.currentUser.role = "staff";
-        AppState.currentUser.name = "Proware Staff";
-        AppState.currentUser.section = "Proware Desk";
-    } else {
-        AppState.currentUser.role = "student";
-        AppState.currentUser.name = userId.includes("02000300183") ? "Ralphcj Paulino" : "STI Student";
-        AppState.currentUser.section = userId.includes("02000300183") ? "BSCS-401A" : "STI Ortigas-Cainta";
+function setAuthMode(mode) {
+    authMode = mode === "signup" ? "signup" : "signin";
+    const signingUp = authMode === "signup";
+    document.getElementById("login-view").classList.toggle("signup-mode", signingUp);
+    document.getElementById("auth-mode-signin").classList.toggle("active", !signingUp);
+    document.getElementById("auth-mode-signup").classList.toggle("active", signingUp);
+    document.getElementById("auth-mode-signin").setAttribute("aria-selected", String(!signingUp));
+    document.getElementById("auth-mode-signup").setAttribute("aria-selected", String(signingUp));
+    document.getElementById("auth-heading").textContent = signingUp ? "Create Your Account" : "Welcome Back";
+    document.getElementById("auth-description").textContent = signingUp
+        ? "Create a student account to check Proware stock and size availability."
+        : "Sign in to check stock and size availability.";
+    document.getElementById("auth-submit").textContent = signingUp ? "Create Account" : "Sign In";
+    document.getElementById("signup-name-group").hidden = !signingUp;
+    document.getElementById("signup-student-id-group").hidden = !signingUp;
+    document.getElementById("signup-confirm-group").hidden = !signingUp;
+    document.getElementById("login-options").hidden = signingUp;
+    document.getElementById("oauth-actions").hidden = signingUp;
+    document.getElementById("auth-name").required = signingUp;
+    document.getElementById("auth-student-id").required = signingUp;
+    document.getElementById("auth-confirm-password").required = signingUp;
+    document.getElementById("auth-password").autocomplete = signingUp ? "new-password" : "current-password";
+}
+
+async function handleAuthSubmit(event) {
+    event.preventDefault();
+    if (!supabaseClient) {
+        const config = window.STIPS_SUPABASE_CONFIG || {};
+        setAuthConfigStatus(window.supabase && (!config.url || !config.anonKey)
+            ? "Authentication is not configured yet. Add your Supabase project URL and public anon key to supabase-config.js."
+            : "The Supabase client is unavailable. Check your internet connection and reload the page.", true);
+        return;
     }
 
-    syncUserProfileUI();
+    const email = document.getElementById("auth-email").value.trim();
+    const password = document.getElementById("auth-password").value;
+    try {
+        if (authMode === "signup") {
+            const fullName = document.getElementById("auth-name").value.trim();
+            const studentId = document.getElementById("auth-student-id").value.trim();
+            const confirmation = document.getElementById("auth-confirm-password").value;
+            if (password !== confirmation) throw new Error("The passwords do not match.");
 
+            const { data, error } = await supabaseClient.auth.signUp({
+                email,
+                password,
+                options: { data: { full_name: fullName, student_id: studentId } }
+            });
+            if (error) throw error;
+            if (data.session && data.user) {
+                await openAuthenticatedSession(data.user);
+            } else {
+                setAuthMode("signin");
+                showNotification("Account created. Check your email to confirm it before signing in.", "success");
+            }
+            return;
+        }
+
+        const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        if (!data.user) throw new Error("Sign-in succeeded, but no user account was returned.");
+        await openAuthenticatedSession(data.user);
+    } catch (error) {
+        if (authMode === "signup" && error.message === "Database error saving new user") {
+            setAuthConfigStatus(
+                "Supabase could not save the account profile. Re-run supabase-schema.sql in a fresh SQL Editor query and check that the Student ID is not already registered. If it still fails, inspect the first Postgres error before 25P02.",
+                true
+            );
+            return;
+        }
+        showNotification(error.message || "Authentication failed. Please try again.", "danger");
+    }
+}
+
+async function openAuthenticatedSession(authUser) {
+    const { data: profile, error } = await supabaseClient
+        .from("profiles")
+        .select("id,email,full_name,student_id,role,is_active")
+        .eq("id", authUser.id)
+        .maybeSingle();
+    if (error) {
+        await supabaseClient.auth.signOut();
+        throw new Error(`Could not load your account profile: ${error.message}`);
+    }
+    if (!profile) {
+        await supabaseClient.auth.signOut();
+        throw new Error("Your account profile is missing. Ask the administrator to finish the Supabase setup.");
+    }
+    if (!profile.is_active) {
+        await supabaseClient.auth.signOut();
+        throw new Error("This account is currently suspended. Contact an administrator.");
+    }
+
+    AppState.currentUser = {
+        authId: profile.id,
+        email: profile.email || authUser.email || "",
+        name: profile.full_name || "STIPS User",
+        id: profile.student_id || profile.email || authUser.email || "",
+        role: profile.role,
+        section: profile.student_id || "STI Ortigas-Cainta"
+    };
+    syncUserProfileUI();
     document.getElementById("login-view").classList.remove("active");
-    setTimeout(() => {
-        document.getElementById("login-view").style.display = "none";
-        switchPage(AppState.currentUser.role === "staff" ? "inventory" : "home");
-        showNotification(`Signed in as ${AppState.currentUser.name}`, "success");
-    }, 300);
+    document.getElementById("login-view").style.display = "none";
+    loadCalendarEvents();
+    switchPage(profile.role === "staff" ? "inventory" : "home");
+    showNotification(`Signed in as ${AppState.currentUser.name}`, "success");
 }
 
-function handleMicrosoftLogin() {
-    showNotification("Signing in with Microsoft 365...", "info");
-    setTimeout(() => handleLogin(), 700);
-}
-
-function handleLogout() {
-    showNotification("Logged out of STIPS.", "info");
-    setTimeout(() => switchPage("login"), 400);
-}
-
-function toggleUserRole() {
-    if (AppState.currentUser.role === "student") {
-        AppState.currentUser.role = "staff";
-        AppState.currentUser.name = "Proware Staff";
-        AppState.currentUser.id = "STAFF-001";
-        AppState.currentUser.section = "Proware Desk";
-        showNotification("Switched to Staff view. You can now edit stock & upload images.", "success");
-    } else {
-        AppState.currentUser.role = "student";
-        AppState.currentUser.name = "Ralphcj Paulino";
-        AppState.currentUser.id = "02000300183";
-        AppState.currentUser.section = "BSCS-401A";
-        showNotification("Switched to Student view.", "info");
+async function handleMicrosoftLogin() {
+    if (!supabaseClient) {
+        setAuthConfigStatus("Configure Supabase before using Microsoft sign-in.", true);
+        return;
     }
+    try {
+        const { error } = await supabaseClient.auth.signInWithOAuth({
+            provider: "azure",
+            options: { scopes: "email" }
+        });
+        if (error) throw error;
+    } catch (error) {
+        showNotification(error.message || "Microsoft sign-in could not be started.", "danger");
+    }
+}
 
-    syncUserProfileUI();
-    toggleDropdown();
+async function handlePasswordReset(event) {
+    event.preventDefault();
+    if (!supabaseClient) {
+        setAuthConfigStatus("Configure Supabase before requesting a password reset.", true);
+        return;
+    }
+    const email = document.getElementById("auth-email").value.trim();
+    if (!email) {
+        showNotification("Enter your email address first, then select Forgot password.", "warning");
+        document.getElementById("auth-email").focus();
+        return;
+    }
+    try {
+        const redirectTo = `${window.location.origin}${window.location.pathname}`;
+        const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo });
+        if (error) throw error;
+        showNotification("If an account exists for that email, password reset instructions have been sent.", "success");
+    } catch (error) {
+        showNotification(error.message || "Password reset could not be requested.", "danger");
+    }
+}
+
+async function handleLogout() {
+    if (!supabaseClient) return;
+    const { error } = await supabaseClient.auth.signOut();
+    if (error) {
+        showNotification(`Could not sign out: ${error.message}`, "danger");
+        return;
+    }
+    showNotification("Logged out of STIPS.", "info");
+}
+
+function hasInventoryAccess() {
+    return Boolean(AppState.currentUser
+        && (AppState.currentUser.role === "staff" || AppState.currentUser.role === "admin"));
+}
+
+function isCurrentUserAdmin() {
+    return Boolean(AppState.currentUser && AppState.currentUser.role === "admin");
 }
 
 function syncUserProfileUI() {
     const user = AppState.currentUser;
-    document.getElementById("user-display-name").innerText = user.name;
-    document.getElementById("user-display-id").innerText = user.id;
-    document.getElementById("user-display-section").innerText = user.section;
-
     const roleBadge = document.getElementById("user-display-role");
-    roleBadge.innerText = user.role === "staff" ? "Proware Staff" : "Student";
-    roleBadge.className = user.role === "staff" ? "badge badge-gold" : "badge badge-blue";
+    const inventoryAccess = hasInventoryAccess();
+    document.getElementById("nav-inventory").hidden = !inventoryAccess;
+    document.getElementById("footer-inventory-link").hidden = !inventoryAccess;
+    document.getElementById("nav-accounts").hidden = !isCurrentUserAdmin();
+    document.getElementById("footer-accounts-link").hidden = !isCurrentUserAdmin();
+    updateMiniCalendar();
+    if (!user) {
+        document.getElementById("user-display-name").textContent = "Signed out";
+        document.getElementById("user-display-id").textContent = "";
+        document.getElementById("user-display-section").textContent = "";
+        roleBadge.textContent = "Not signed in";
+        roleBadge.className = "badge badge-blue";
+        document.querySelectorAll(".student-avatar").forEach(el => {
+            el.textContent = "ST";
+        });
+        return;
+    }
 
-    document.getElementById("switch-role-label").innerText = user.role === "staff" ? "Student" : "Staff";
+    document.getElementById("user-display-name").textContent = user.name;
+    document.getElementById("user-display-id").textContent = user.id;
+    document.getElementById("user-display-section").textContent = user.section;
+
+    const roleLabels = { student: "Student", staff: "Proware Staff", admin: "Administrator" };
+    roleBadge.textContent = roleLabels[user.role] || "Account";
+    roleBadge.className = user.role === "student" ? "badge badge-blue" : "badge badge-gold";
 
     const initials = user.name
         .split(" ")
@@ -396,12 +606,154 @@ function syncUserProfileUI() {
     });
 }
 
+function setAdminAccountsStatus(message, isError = false) {
+    const status = document.getElementById("admin-accounts-status");
+    if (!status) return;
+    status.textContent = message;
+    status.classList.toggle("error", isError);
+}
+
+function renderAdminAccountsSkeleton(body) {
+    const fragment = document.createDocumentFragment();
+    for (let rowIndex = 0; rowIndex < 4; rowIndex += 1) {
+        const row = document.createElement("tr");
+        row.className = "admin-account-skeleton-row";
+        row.setAttribute("aria-hidden", "true");
+        for (let cellIndex = 0; cellIndex < 6; cellIndex += 1) {
+            const cell = document.createElement("td");
+            const line = document.createElement("span");
+            line.className = "skeleton-line";
+            cell.appendChild(line);
+            row.appendChild(cell);
+        }
+        fragment.appendChild(row);
+    }
+    body.replaceChildren(fragment);
+}
+
+async function loadAdminAccounts() {
+    const body = document.getElementById("admin-accounts-body");
+    if (!body) return;
+    if (!isCurrentUserAdmin() || !supabaseClient) {
+        setAdminAccountsStatus("You do not have permission to view these accounts.", true);
+        body.replaceChildren();
+        body.setAttribute("aria-busy", "false");
+        return;
+    }
+
+    setAdminAccountsStatus("Loading accounts...");
+    body.setAttribute("aria-busy", "true");
+    renderAdminAccountsSkeleton(body);
+    try {
+        const { data: profiles, error } = await supabaseClient
+            .from("profiles")
+            .select("id,email,full_name,student_id,role,is_active")
+            .order("created_at", { ascending: false });
+        if (error) throw error;
+
+        if (!profiles.length) {
+            const row = document.createElement("tr");
+            const cell = document.createElement("td");
+            cell.colSpan = 6;
+            cell.textContent = "No accounts found.";
+            row.appendChild(cell);
+            body.appendChild(row);
+            setAdminAccountsStatus("No registered accounts.");
+            body.setAttribute("aria-busy", "false");
+            return;
+        }
+
+        const rows = document.createDocumentFragment();
+        profiles.forEach(profile => {
+            const row = document.createElement("tr");
+            [profile.email || "—", profile.full_name || "—", profile.student_id || "—"].forEach(value => {
+                const cell = document.createElement("td");
+                cell.textContent = value;
+                row.appendChild(cell);
+            });
+
+            const roleCell = document.createElement("td");
+            const roleSelect = document.createElement("select");
+            roleSelect.className = "input-control admin-account-select";
+            [["student", "Student"], ["staff", "Proware Staff"], ["admin", "Administrator"]].forEach(([value, label]) => {
+                const option = document.createElement("option");
+                option.value = value;
+                option.textContent = label;
+                roleSelect.appendChild(option);
+            });
+            roleSelect.value = profile.role;
+            roleCell.appendChild(roleSelect);
+            row.appendChild(roleCell);
+
+            const statusCell = document.createElement("td");
+            const statusSelect = document.createElement("select");
+            statusSelect.className = "input-control admin-account-select";
+            [["true", "Active"], ["false", "Suspended"]].forEach(([value, label]) => {
+                const option = document.createElement("option");
+                option.value = value;
+                option.textContent = label;
+                statusSelect.appendChild(option);
+            });
+            statusSelect.value = String(profile.is_active);
+            statusCell.appendChild(statusSelect);
+            row.appendChild(statusCell);
+
+            const actionCell = document.createElement("td");
+            const isSelf = profile.id === AppState.currentUser.authId;
+            const saveButton = document.createElement("button");
+            saveButton.type = "button";
+            saveButton.className = "btn btn-primary admin-account-save";
+            saveButton.textContent = isSelf ? "You" : "Save";
+            saveButton.disabled = isSelf;
+            roleSelect.disabled = isSelf;
+            statusSelect.disabled = isSelf;
+            if (!isSelf) {
+                saveButton.addEventListener("click", () => {
+                    updateAdminAccount(profile.id, roleSelect.value, statusSelect.value === "true");
+                });
+            }
+            actionCell.appendChild(saveButton);
+            row.appendChild(actionCell);
+            rows.appendChild(row);
+        });
+        body.replaceChildren(rows);
+        setAdminAccountsStatus(`${profiles.length} account${profiles.length === 1 ? "" : "s"}.`);
+        body.setAttribute("aria-busy", "false");
+    } catch (error) {
+        setAdminAccountsStatus(`Could not load accounts: ${error.message}`, true);
+        body.replaceChildren();
+        body.setAttribute("aria-busy", "false");
+    }
+}
+
+async function updateAdminAccount(profileId, role, isActive) {
+    if (!isCurrentUserAdmin() || !supabaseClient) {
+        setAdminAccountsStatus("You do not have permission to update accounts.", true);
+        return;
+    }
+    setAdminAccountsStatus("Saving account changes...");
+    try {
+        const { error } = await supabaseClient.rpc("admin_update_profile", {
+            p_target_user_id: profileId,
+            p_role: role,
+            p_is_active: isActive
+        });
+        if (error) throw error;
+        showNotification("Account access updated.", "success");
+        await loadAdminAccounts();
+    } catch (error) {
+        setAdminAccountsStatus(`Could not update account: ${error.message}`, true);
+    }
+}
+
 // Slideshow controls
 let currentSlide = 0;
 let slideInterval;
 
 function startSlideLoop() {
     clearInterval(slideInterval);
+    slideInterval = undefined;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     slideInterval = setInterval(() => {
         setSlide((currentSlide + 1) % 3);
     }, 5500);
@@ -421,11 +773,22 @@ function setSlide(index) {
 }
 
 // Global search across stock items and FAQs
+let activeGlobalSearchSuggestion = -1;
+let skipGlobalSearchKeyup = false;
+
 function handleGlobalSearch(event) {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Escape") return;
+
+    if (skipGlobalSearchKeyup) {
+        skipGlobalSearchKeyup = false;
+        return;
+    }
+
     const query = event.target.value.toLowerCase().trim();
     AppState.selectedFilters.query = query;
 
     if (event.key === "Enter" && query) {
+        hideGlobalSearchSuggestions();
         if (query.includes("size") || query.includes("height") || query.includes("fit")) {
             switchPage("size-guide");
             return;
@@ -437,6 +800,7 @@ function handleGlobalSearch(event) {
             return;
         }
         switchPage("stock");
+        return;
     }
 
     if (AppState.currentView === "stock") {
@@ -445,6 +809,136 @@ function handleGlobalSearch(event) {
         document.getElementById("faq-search-input").value = event.target.value;
         handleFAQSearch(query);
     }
+
+    renderGlobalSearchSuggestions(query);
+}
+
+function handleGlobalSearchKeydown(event) {
+    const suggestions = document.getElementById("global-search-suggestions");
+    const options = Array.from(suggestions.querySelectorAll('[role="option"]'));
+
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        if (suggestions.hidden || options.length === 0) return;
+        event.preventDefault();
+        const direction = event.key === "ArrowDown" ? 1 : -1;
+        activeGlobalSearchSuggestion = activeGlobalSearchSuggestion < 0
+            ? (direction > 0 ? 0 : options.length - 1)
+            : (activeGlobalSearchSuggestion + direction + options.length) % options.length;
+        options.forEach((option, index) => {
+            const isActive = index === activeGlobalSearchSuggestion;
+            option.classList.toggle("active", isActive);
+            option.setAttribute("aria-selected", String(isActive));
+        });
+        const activeOption = options[activeGlobalSearchSuggestion];
+        event.target.setAttribute("aria-activedescendant", activeOption.id);
+        activeOption.scrollIntoView({ block: "nearest" });
+        return;
+    }
+
+    if (event.key === "Escape") {
+        hideGlobalSearchSuggestions();
+        return;
+    }
+
+    if (event.key === "Enter" && !suggestions.hidden && activeGlobalSearchSuggestion >= 0) {
+        event.preventDefault();
+        skipGlobalSearchKeyup = true;
+        selectGlobalSearchSuggestion(options[activeGlobalSearchSuggestion].dataset.productId);
+    }
+}
+
+function renderGlobalSearchSuggestions(query) {
+    const suggestions = document.getElementById("global-search-suggestions");
+    const searchBar = suggestions.closest(".search-bar");
+    suggestions.replaceChildren();
+    activeGlobalSearchSuggestion = -1;
+
+    if (!query) {
+        hideGlobalSearchSuggestions();
+        return;
+    }
+
+    const matchingProducts = PRODUCTS_DB.filter(product => productMatchesQuery(product, query));
+    if (matchingProducts.length === 0) {
+        const emptyMessage = document.createElement("div");
+        emptyMessage.className = "search-suggestion-empty";
+        emptyMessage.textContent = "No matching Proware items";
+        suggestions.appendChild(emptyMessage);
+    } else {
+        matchingProducts.forEach(product => {
+            const totalStock = getProductTotalStock(product);
+            const option = document.createElement("button");
+            option.type = "button";
+            option.className = "search-suggestion";
+            option.id = `global-search-option-${product.id}`;
+            option.dataset.productId = product.id;
+            option.setAttribute("role", "option");
+            option.setAttribute("aria-selected", "false");
+            option.addEventListener("click", () => selectGlobalSearchSuggestion(product.id));
+
+            const details = document.createElement("span");
+            details.className = "search-suggestion-details";
+            const name = document.createElement("span");
+            name.className = "search-suggestion-name";
+            name.textContent = product.name;
+            const category = document.createElement("span");
+            category.className = "search-suggestion-category";
+            category.textContent = `${product.gender} · ${product.category}`;
+            details.append(name, category);
+
+            const stock = document.createElement("span");
+            stock.className = `search-suggestion-stock${totalStock === 0 ? " out-of-stock" : ""}`;
+            stock.textContent = totalStock === 0 ? "Out of stock" : `${totalStock} pcs available`;
+
+            option.append(details, stock);
+            suggestions.appendChild(option);
+        });
+    }
+
+    suggestions.hidden = false;
+    searchBar.classList.add("has-suggestions");
+    document.getElementById("global-search").setAttribute("aria-expanded", "true");
+}
+
+function hideGlobalSearchSuggestions() {
+    const suggestions = document.getElementById("global-search-suggestions");
+    if (!suggestions) return;
+    suggestions.hidden = true;
+    suggestions.closest(".search-bar").classList.remove("has-suggestions");
+    const input = document.getElementById("global-search");
+    input.setAttribute("aria-expanded", "false");
+    input.removeAttribute("aria-activedescendant");
+    activeGlobalSearchSuggestion = -1;
+}
+
+function productMatchesQuery(product, query) {
+    const searchableText = `${product.name} ${product.desc} ${product.gender} ${product.category}`.toLowerCase();
+    return searchableText.includes(query);
+}
+
+function selectGlobalSearchSuggestion(productId) {
+    const product = PRODUCTS_DB.find(item => item.id === productId);
+    if (!product) return;
+
+    AppState.selectedFilters = {
+        category: "all",
+        gender: "all",
+        size: "all",
+        status: "all",
+        query: product.name.toLowerCase()
+    };
+    document.getElementById("global-search").value = product.name;
+    document.getElementById("stock-status-filter").value = "all";
+    document.querySelectorAll(".category-btn, .gender-btn, .size-filter-btn").forEach(button => button.classList.remove("active"));
+    document.querySelector(".category-btn").classList.add("active");
+    document.querySelector(".gender-btn").classList.add("active");
+    document.querySelector(".size-filter-btn").classList.add("active");
+
+    hideGlobalSearchSuggestions();
+    switchPage("stock");
+    return;
+    renderStockProducts();
+    openProductModal(product.id);
 }
 
 // Home Summary Card (Live stock counts)
@@ -471,6 +965,131 @@ function renderHomeSummary() {
     document.getElementById("home-outstock-count").innerText = `${outStockVariants} sizes`;
 }
 
+const CALENDAR_EVENT_TYPES = {
+    restock: "Inventory / Restock",
+    arrival: "New Batch Arrival",
+    closure: "Store Closed",
+    other: "Other"
+};
+
+function getCalendarEventDateParts(dateValue) {
+    if (typeof dateValue !== "string") return null;
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateValue);
+    if (!match) return null;
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    const date = new Date(year, month - 1, day);
+    if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
+        return null;
+    }
+    return { year, month, day };
+}
+
+function getCalendarEventType(type) {
+    return Object.prototype.hasOwnProperty.call(CALENDAR_EVENT_TYPES, type) ? type : "other";
+}
+
+function setCalendarManagerStatus(message, isError = false) {
+    const status = document.getElementById("calendar-event-status");
+    if (!status) return;
+    status.textContent = message;
+    status.classList.toggle("error", isError);
+}
+
+async function loadCalendarEvents() {
+    const requestToken = ++calendarLoadToken;
+    if (!supabaseClient || !AppState.currentUser) return;
+
+    AppState.calendarLoading = true;
+    AppState.calendarError = "";
+    updateMiniCalendar();
+    try {
+        const { data, error } = await supabaseClient
+            .from("calendar_events")
+            .select("id,event_date,title,event_type,created_at")
+            .order("event_date", { ascending: true })
+            .order("created_at", { ascending: true });
+        if (error) throw error;
+        if (requestToken !== calendarLoadToken) return;
+        AppState.calendarEvents = Array.isArray(data) ? data : [];
+    } catch (error) {
+        if (requestToken !== calendarLoadToken) return;
+        AppState.calendarEvents = [];
+        AppState.calendarError = `Published dates could not be loaded: ${error.message}`;
+    } finally {
+        if (requestToken === calendarLoadToken) {
+            AppState.calendarLoading = false;
+            updateMiniCalendar();
+        }
+    }
+}
+
+async function saveCalendarEvent(event) {
+    event.preventDefault();
+    if (!hasInventoryAccess() || !supabaseClient) {
+        setCalendarManagerStatus("Only signed-in Proware Staff and Administrators can publish dates.", true);
+        return;
+    }
+
+    const dateValue = document.getElementById("calendar-event-date").value;
+    const dateParts = getCalendarEventDateParts(dateValue);
+    const title = document.getElementById("calendar-event-title").value.trim();
+    const eventType = document.getElementById("calendar-event-type").value;
+    if (!dateParts || !title || title.length > 120
+        || !Object.prototype.hasOwnProperty.call(CALENDAR_EVENT_TYPES, eventType)) {
+        setCalendarManagerStatus("Enter a valid date, event name, and event type.", true);
+        return;
+    }
+
+    const submitButton = document.getElementById("calendar-event-submit");
+    submitButton.disabled = true;
+    setCalendarManagerStatus("Publishing date...");
+    try {
+        const { error } = await supabaseClient
+            .from("calendar_events")
+            .insert({ event_date: dateValue, title, event_type: eventType });
+        if (error) throw error;
+
+        AppState.calendarDate.year = dateParts.year;
+        AppState.calendarDate.month = dateParts.month - 1;
+        document.getElementById("calendar-event-form").reset();
+        setCalendarManagerStatus("Date published for students.");
+        await loadCalendarEvents();
+        showNotification("Schedule date published.", "success");
+    } catch (error) {
+        setCalendarManagerStatus(`Could not publish date: ${error.message}`, true);
+        showNotification("The schedule date could not be published.", "danger");
+    } finally {
+        submitButton.disabled = false;
+    }
+}
+
+async function deleteCalendarEvent(eventId) {
+    if (!hasInventoryAccess() || !supabaseClient) {
+        setCalendarManagerStatus("Only signed-in Proware Staff and Administrators can remove dates.", true);
+        return;
+    }
+    const calendarEvent = AppState.calendarEvents.find(item => item.id === eventId);
+    if (!calendarEvent) return;
+    if (!window.confirm(`Remove "${calendarEvent.title}" from the published schedule?`)) return;
+
+    setCalendarManagerStatus("Removing date...");
+    try {
+        const { error } = await supabaseClient
+            .from("calendar_events")
+            .delete()
+            .eq("id", eventId);
+        if (error) throw error;
+        setCalendarManagerStatus("Published date removed.");
+        await loadCalendarEvents();
+        showNotification("Schedule date removed.", "success");
+    } catch (error) {
+        setCalendarManagerStatus(`Could not remove date: ${error.message}`, true);
+        showNotification("The schedule date could not be removed.", "danger");
+    }
+}
+
 // Calendar rendering (Restock & Store Schedule)
 function changeCalendarMonth(offset) {
     AppState.calendarDate.month += offset;
@@ -487,39 +1106,137 @@ function changeCalendarMonth(offset) {
 function updateMiniCalendar() {
     const month = AppState.calendarDate.month;
     const year = AppState.calendarDate.year;
-
-    document.getElementById("mini-calendar-month").innerText = `${MONTH_NAMES[month]} ${year}`;
+    const monthHeading = document.getElementById("mini-calendar-month");
     const grid = document.getElementById("mini-calendar-grid");
-    grid.innerHTML = "";
+    const manager = document.getElementById("calendar-manager");
+    if (!monthHeading || !grid) return;
+    monthHeading.textContent = `${MONTH_NAMES[month]} ${year}`;
+    if (manager) manager.hidden = !hasInventoryAccess();
 
     const dayLabels = ["S", "M", "T", "W", "T", "F", "S"];
-    dayLabels.forEach(d => {
-        grid.innerHTML += `<div class="calendar-day-label">${d}</div>`;
+    const dayLabelNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    const cells = document.createDocumentFragment();
+    dayLabels.forEach((label, index) => {
+        const dayLabel = document.createElement("div");
+        dayLabel.className = "calendar-day-label";
+        dayLabel.textContent = label;
+        dayLabel.setAttribute("aria-label", dayLabelNames[index]);
+        cells.appendChild(dayLabel);
     });
 
     const firstDayIndex = new Date(year, month, 1).getDay();
     const totalDays = new Date(year, month + 1, 0).getDate();
+    const eventsByDate = new Map();
+    AppState.calendarEvents.forEach(calendarEvent => {
+        const dateParts = getCalendarEventDateParts(calendarEvent.event_date);
+        if (!dateParts || dateParts.year !== year || dateParts.month !== month + 1) return;
+        const events = eventsByDate.get(dateParts.day) || [];
+        events.push(calendarEvent);
+        eventsByDate.set(dateParts.day, events);
+    });
 
     for (let i = 0; i < firstDayIndex; i++) {
-        grid.innerHTML += `<div class="calendar-day empty"></div>`;
+        const emptyDay = document.createElement("div");
+        emptyDay.className = "calendar-day empty";
+        emptyDay.setAttribute("aria-hidden", "true");
+        cells.appendChild(emptyDay);
     }
 
     const today = new Date();
     for (let d = 1; d <= totalDays; d++) {
-        let classes = "calendar-day";
-        // Red highlight for scheduled restock / audit days (5th & 20th)
-        if (d === 5 || d === 20) {
-            classes += " active-deadline";
-        } else if (d === 12 || d === 26) {
-            // Blue highlight for batch arrivals
-            classes += " active-payment";
-        }
-
+        const dayEvents = eventsByDate.get(d) || [];
+        const day = document.createElement("div");
+        const eventTypes = new Set(dayEvents.map(item => getCalendarEventType(item.event_type)));
+        day.className = "calendar-day";
+        if (eventTypes.has("restock")) day.classList.add("active-deadline");
+        if (eventTypes.has("arrival")) day.classList.add("active-payment");
+        if (eventTypes.has("closure")) day.classList.add("active-closure");
+        if (eventTypes.has("other")) day.classList.add("active-other");
         if (today.getDate() === d && today.getMonth() === month && today.getFullYear() === year) {
-            classes += " today";
+            day.classList.add("today");
         }
-        grid.innerHTML += `<div class="${classes}">${d}</div>`;
+        day.textContent = String(d);
+        const localDate = new Date(year, month, d);
+        const dateLabel = localDate.toLocaleDateString(undefined, {
+            weekday: "long",
+            month: "long",
+            day: "numeric",
+            year: "numeric"
+        });
+        if (dayEvents.length) {
+            const eventSummary = dayEvents.map(item => item.title).join("; ");
+            day.title = eventSummary;
+            day.setAttribute("aria-label", `${dateLabel}. ${eventSummary}`);
+        } else {
+            day.setAttribute("aria-label", dateLabel);
+        }
+        cells.appendChild(day);
     }
+    grid.replaceChildren(cells);
+    renderCalendarEventList();
+}
+
+function renderCalendarEventList() {
+    const list = document.getElementById("calendar-event-list");
+    const status = document.getElementById("calendar-events-status");
+    if (!list || !status) return;
+
+    const monthEvents = AppState.calendarEvents.filter(calendarEvent => {
+        const dateParts = getCalendarEventDateParts(calendarEvent.event_date);
+        return dateParts
+            && dateParts.year === AppState.calendarDate.year
+            && dateParts.month === AppState.calendarDate.month + 1;
+    });
+    list.replaceChildren();
+
+    if (AppState.calendarLoading) {
+        status.textContent = "Loading published dates...";
+    } else if (AppState.calendarError) {
+        status.textContent = AppState.calendarError;
+    } else {
+        status.textContent = monthEvents.length
+            ? `${monthEvents.length} date${monthEvents.length === 1 ? "" : "s"}`
+            : "No dates published for this month.";
+    }
+    status.classList.toggle("error", Boolean(AppState.calendarError));
+
+    monthEvents.forEach(calendarEvent => {
+        const dateParts = getCalendarEventDateParts(calendarEvent.event_date);
+        const localDate = new Date(dateParts.year, dateParts.month - 1, dateParts.day);
+        const type = getCalendarEventType(calendarEvent.event_type);
+        const row = document.createElement("div");
+        row.className = `calendar-event-row type-${type}`;
+
+        const date = document.createElement("time");
+        date.className = "calendar-event-date";
+        date.dateTime = calendarEvent.event_date;
+        date.textContent = localDate.toLocaleDateString(undefined, {
+            weekday: "short",
+            month: "short",
+            day: "numeric"
+        });
+
+        const details = document.createElement("div");
+        details.className = "calendar-event-details";
+        const title = document.createElement("strong");
+        title.textContent = calendarEvent.title;
+        const badge = document.createElement("span");
+        badge.className = "calendar-event-badge";
+        badge.textContent = CALENDAR_EVENT_TYPES[type];
+        details.append(title, badge);
+        row.append(date, details);
+
+        if (hasInventoryAccess()) {
+            const removeButton = document.createElement("button");
+            removeButton.type = "button";
+            removeButton.className = "calendar-event-remove";
+            removeButton.textContent = "Remove";
+            removeButton.setAttribute("aria-label", `Remove ${calendarEvent.title} on ${date.textContent}`);
+            removeButton.addEventListener("click", () => deleteCalendarEvent(calendarEvent.id));
+            row.appendChild(removeButton);
+        }
+        list.appendChild(row);
+    });
 }
 
 // Render Featured items on Home
@@ -546,14 +1263,7 @@ function renderStockProducts() {
         const statusInfo = getProductDisplayStatus(prod, f.size);
         if (f.status !== "all" && statusInfo.key !== f.status) return false;
 
-        if (f.query) {
-            const matchesText =
-                prod.name.toLowerCase().includes(f.query) ||
-                prod.desc.toLowerCase().includes(f.query) ||
-                prod.gender.toLowerCase().includes(f.query) ||
-                prod.category.toLowerCase().includes(f.query);
-            if (!matchesText) return false;
-        }
+        if (f.query && !productMatchesQuery(prod, f.query)) return false;
         return true;
     });
 
@@ -1072,15 +1782,30 @@ function handleFAQSearch(val) {
 // Header Dropdown Panels
 function toggleDropdown(panelId) {
     const panels = ["dropdown-notifications", "dropdown-saved", "dropdown-profile"];
+    let openedNotifications = false;
     panels.forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
-        if (id === panelId) el.classList.toggle("active");
-        else el.classList.remove("active");
+        const isOpen = id === panelId && !el.classList.contains("active");
+        el.classList.toggle("active", isOpen);
+        el.setAttribute("aria-hidden", String(!isOpen));
+        const button = document.querySelector(`[aria-controls="${id}"]`);
+        if (button) button.setAttribute("aria-expanded", String(isOpen));
+        if (id === "dropdown-notifications" && isOpen) openedNotifications = true;
     });
+
+    const hasOpenPanel = panels.some(id => {
+        const panel = document.getElementById(id);
+        return panel && panel.classList.contains("active");
+    });
+    document.body.classList.toggle("dropdown-open", hasOpenPanel);
+    if (openedNotifications) markNotificationsRead();
 }
 
 window.addEventListener("click", (event) => {
+    if (!event.target.closest(".search-bar")) {
+        hideGlobalSearchSuggestions();
+    }
     if (!event.target.closest(".nav-actions") && !event.target.closest(".header-dropdown-panel")) {
         toggleDropdown();
     }
@@ -1090,24 +1815,43 @@ window.addEventListener("click", (event) => {
 function renderNotifications() {
     const list = document.getElementById("notifications-list");
     const dot = document.getElementById("noti-dot");
-    list.innerHTML = "";
+    if (!list || !dot) return;
+    const unreadCount = AppState.notifications.filter(noti => noti.read !== true).length;
+    const toggle = document.getElementById("notification-toggle");
+    dot.textContent = unreadCount > 9 ? "9+" : String(unreadCount);
+    dot.hidden = unreadCount === 0;
+    if (toggle) {
+        toggle.setAttribute("aria-label", unreadCount
+            ? `Notifications, ${unreadCount} unread`
+            : "Notifications");
+    }
+    list.replaceChildren();
 
     if (AppState.notifications.length === 0) {
-        dot.style.display = "none";
-        list.innerHTML = `<div style="padding:1rem; text-align:center; color:var(--text-muted); font-size:0.82rem;">No new alerts.</div>`;
+        const empty = document.createElement("div");
+        empty.className = "notification-empty";
+        empty.textContent = "No notifications yet. You're all caught up.";
+        list.appendChild(empty);
         return;
     }
 
-    dot.style.display = "block";
     AppState.notifications.forEach(noti => {
-        list.innerHTML += `
-            <div class="dropdown-item-row">
-                <div class="dropdown-item-meta">
-                    <p style="font-size:0.82rem; color:var(--text-primary);">${noti.text}</p>
-                    <span style="font-size:0.68rem; color:var(--text-muted);">${noti.date}</span>
-                </div>
-            </div>
-        `;
+        const item = document.createElement("div");
+        item.className = `dropdown-item-row notification-item${noti.read === true ? "" : " is-unread"}`;
+        const marker = document.createElement("span");
+        marker.className = "notification-marker";
+        marker.setAttribute("aria-hidden", "true");
+        const meta = document.createElement("div");
+        meta.className = "dropdown-item-meta";
+        const message = document.createElement("p");
+        message.className = "notification-message";
+        message.textContent = noti.text;
+        const date = document.createElement("span");
+        date.className = "notification-date";
+        date.textContent = noti.date;
+        meta.append(message, date);
+        item.append(marker, meta);
+        list.appendChild(item);
     });
 }
 
@@ -1117,7 +1861,8 @@ function pushNotification(text) {
     AppState.notifications.unshift({
         id: `not-${Date.now()}`,
         date: timeStr,
-        text
+        text,
+        read: false
     });
     if (AppState.notifications.length > 10) AppState.notifications.pop();
     localStorage.setItem("stips_notifications", JSON.stringify(AppState.notifications));
@@ -1130,27 +1875,114 @@ function clearNotifications() {
     renderNotifications();
 }
 
+function markNotificationsRead() {
+    const hasUnread = AppState.notifications.some(noti => noti.read !== true);
+    if (!hasUnread) return;
+    AppState.notifications = AppState.notifications.map(noti => ({ ...noti, read: true }));
+    localStorage.setItem("stips_notifications", JSON.stringify(AppState.notifications));
+    renderNotifications();
+}
+
 // Floating Toast Notification
+const toastTimers = new WeakMap();
+
+function dismissToast(toast) {
+    const timer = toastTimers.get(toast);
+    if (timer) window.clearTimeout(timer.id);
+    toastTimers.delete(toast);
+    if (toast.classList.contains("is-leaving")) return;
+    toast.classList.remove("active");
+    toast.classList.add("is-leaving");
+    window.setTimeout(() => toast.remove(), 220);
+}
+
+function pauseToastDismissal(toast) {
+    const timer = toastTimers.get(toast);
+    if (!timer || timer.paused) return;
+    window.clearTimeout(timer.id);
+    timer.remaining = Math.max(0, timer.remaining - (Date.now() - timer.startedAt));
+    timer.paused = true;
+    toast.classList.add("is-paused");
+}
+
+function resumeToastDismissal(toast) {
+    const timer = toastTimers.get(toast);
+    if (!timer || !timer.paused) return;
+    timer.paused = false;
+    timer.startedAt = Date.now();
+    toast.classList.remove("is-paused");
+    timer.id = window.setTimeout(() => {
+        toastTimers.delete(toast);
+        dismissToast(toast);
+    }, timer.remaining);
+}
+
 function showNotification(message, type = "success") {
     const holder = document.getElementById("toast-holder");
+    if (!holder) return;
+    const allowedTypes = ["success", "warning", "danger", "info"];
+    const toastType = allowedTypes.includes(type) ? type : "info";
     const toast = document.createElement("div");
-    toast.className = `toast ${type}`;
+    toast.className = `toast ${toastType}`;
+    toast.setAttribute("role", toastType === "danger" ? "alert" : "status");
+    toast.setAttribute("aria-live", toastType === "danger" ? "assertive" : "polite");
+    toast.setAttribute("aria-atomic", "true");
 
-    let symbol = "&#10003;";
-    if (type === "warning") symbol = "!";
-    if (type === "danger") symbol = "&times;";
-    if (type === "info") symbol = "i";
+    const toastContent = {
+        success: { symbol: "✓", title: "Success" },
+        warning: { symbol: "!", title: "Attention" },
+        danger: { symbol: "×", title: "Action needed" },
+        info: { symbol: "i", title: "Notice" }
+    }[toastType];
 
-    toast.innerHTML = `
-        <span style="font-weight:900; font-size:1.05rem;">${symbol}</span>
-        <span>${message}</span>
-    `;
+    const icon = document.createElement("span");
+    icon.className = "toast-icon";
+    icon.setAttribute("aria-hidden", "true");
+    icon.textContent = toastContent.symbol;
+
+    const content = document.createElement("div");
+    content.className = "toast-content";
+    const title = document.createElement("strong");
+    title.className = "toast-title";
+    title.textContent = toastContent.title;
+    const text = document.createElement("span");
+    text.className = "toast-message";
+    text.textContent = message;
+    content.append(title, text);
+
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "toast-close";
+    close.setAttribute("aria-label", "Dismiss notification");
+    close.textContent = "×";
+    close.addEventListener("click", () => dismissToast(toast));
+
+    const progress = document.createElement("span");
+    progress.className = "toast-progress";
+    progress.setAttribute("aria-hidden", "true");
+    toast.style.setProperty("--toast-duration", toastType === "danger" ? "8s" : "5s");
+    toast.append(icon, content, close, progress);
+
+    const activeToasts = holder.querySelectorAll(".toast:not(.is-leaving)");
+    if (activeToasts.length >= 4) dismissToast(activeToasts[0]);
 
     holder.appendChild(toast);
-    setTimeout(() => toast.classList.add("active"), 40);
-
-    setTimeout(() => {
-        toast.classList.remove("active");
-        setTimeout(() => toast.remove(), 250);
-    }, 3500);
+    requestAnimationFrame(() => toast.classList.add("active"));
+    const duration = toastType === "danger" ? 8000 : 5000;
+    const timer = { id: null, remaining: duration, startedAt: Date.now(), paused: false };
+    timer.id = window.setTimeout(() => {
+        toastTimers.delete(toast);
+        dismissToast(toast);
+    }, duration);
+    toastTimers.set(toast, timer);
+    toast.addEventListener("pointerenter", () => pauseToastDismissal(toast));
+    toast.addEventListener("pointerleave", () => {
+        if (!toast.contains(document.activeElement)) resumeToastDismissal(toast);
+    });
+    toast.addEventListener("focusin", () => pauseToastDismissal(toast));
+    toast.addEventListener("focusout", () => requestAnimationFrame(() => {
+        if (!toast.matches(":hover") && !toast.contains(document.activeElement)) {
+            resumeToastDismissal(toast);
+        }
+    }));
 }
