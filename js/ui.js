@@ -1,9 +1,23 @@
 // Toasts, the notification list and the confirm dialog.
 import { $, icon, on, readStore, writeStore } from './state.js';
+import { reduced, EASE, openDialog, closeDialog } from './motion.js';
 
 const NOTES_KEY = 'stips_notifications';
 const WELCOME = { at: Date.now(), text: 'Welcome to STIPS. Tap the heart on an item to keep it close.', read: false };
 let notes = [];
+
+/** Change the stack of messages; the ones that stay slide to their new place. */
+function restack(holder, change) {
+  const before = new Map([...holder.children].map(node => [node, node.getBoundingClientRect().top]));
+  change();
+  if (reduced()) return;
+  for (const node of holder.children) {
+    const old = before.get(node);
+    const moved = old === undefined ? 0 : old - node.getBoundingClientRect().top;
+    if (old === undefined) node.animate([{ opacity: 0, translate: '0 16px', scale: .97 }, { opacity: 1, translate: '0 0', scale: 1 }], { duration: 320, easing: EASE });
+    else if (Math.abs(moved) > 1) node.animate([{ translate: `0 ${moved}px` }, { translate: '0 0' }], { duration: 280, easing: EASE });
+  }
+}
 
 export function toast(text, type = 'info', action) {
   const holder = $('#toasts');
@@ -25,8 +39,13 @@ export function toast(text, type = 'info', action) {
   let timer; let gone = false;
   const leave = () => {
     if (gone) return; gone = true; clearTimeout(timer);
-    node.classList.add('is-leaving');
-    setTimeout(() => { node.remove(); if (!holder.children.length && holder.matches(':popover-open')) holder.hidePopover(); }, 220);
+    const remove = () => {
+      if (!node.isConnected) return;
+      restack(holder, () => node.remove());
+      if (!holder.children.length && holder.matches(':popover-open')) holder.hidePopover();
+    };
+    if (reduced() || document.hidden) remove();
+    else node.animate([{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '0 8px' }], { duration: 170, easing: 'ease-in', fill: 'forwards' }).finished.then(remove, remove);
   };
   const wait = () => { clearTimeout(timer); timer = setTimeout(leave, type === 'danger' ? 9000 : 4500); };
   close.addEventListener('click', leave);
@@ -35,10 +54,12 @@ export function toast(text, type = 'info', action) {
   node.addEventListener('focusin', () => clearTimeout(timer));
   node.addEventListener('focusout', wait);
 
-  while (holder.children.length > 2) holder.firstElementChild.remove();
-  holder.append(node);
-  // Reopening puts messages above a dialog that opened after them.
-  if (holder.showPopover) { if (holder.matches(':popover-open')) holder.hidePopover(); holder.showPopover(); }
+  restack(holder, () => {
+    while (holder.children.length > 2) holder.firstElementChild.remove();
+    holder.append(node);
+    // Reopening puts messages above a dialog that opened after them.
+    if (holder.showPopover) { if (holder.matches(':popover-open')) holder.hidePopover(); holder.showPopover(); }
+  });
   wait();
 }
 
@@ -48,19 +69,31 @@ export function confirmAction({ title, text, yes }) {
   $('#confirm-text').textContent = text;
   $('#confirm-yes').textContent = yes;
   dialog.returnValue = 'no';
-  dialog.showModal();
+  openDialog(dialog);
   return new Promise(resolve => dialog.addEventListener('close', () => resolve(dialog.returnValue === 'yes'), { once: true }));
 }
 
-/** Clicking outside a dialog closes it; a drag that merely ends outside does not. */
-export function closeOnBackdrop(dialog) {
+/** Every way out of a dialog plays the same exit. */
+export function setupDialog(dialog, { closeOutside = false } = {}) {
   let outside = false;
-  const isOutside = event => {
+  const isOutside = ({ target }, { clientX, clientY }) => {
     const box = dialog.getBoundingClientRect();
-    return event.target === dialog && (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom);
+    return target === dialog && (clientX < box.left || clientX > box.right || clientY < box.top || clientY > box.bottom);
   };
-  dialog.addEventListener('pointerdown', event => { outside = isOutside(event); });
-  dialog.addEventListener('click', event => { if (outside && isOutside(event)) dialog.close(); });
+  dialog.addEventListener('cancel', event => { if (event.target === dialog) { event.preventDefault(); closeDialog(dialog); } });
+  dialog.addEventListener('submit', event => { event.preventDefault(); closeDialog(dialog, event.submitter?.value); });
+  if (closeOutside) {
+    // A drag that merely ends outside does not close it.
+    dialog.addEventListener('pointerdown', event => { outside = isOutside(event, event); });
+    dialog.addEventListener('click', event => { if (outside && isOutside(event, event)) closeDialog(dialog); });
+  }
+  // The page behind stays still, without hiding its scrollbar and shifting everything.
+  const holdPage = event => {
+    if (event.ctrlKey || event.touches?.length > 1) return;
+    if (isOutside(event, event.touches?.[0] || event) || dialog.scrollHeight <= dialog.clientHeight + 1) event.preventDefault();
+  };
+  dialog.addEventListener('wheel', holdPage, { passive: false });
+  dialog.addEventListener('touchmove', holdPage, { passive: false });
 }
 
 export function setMessage(node, text = '', isError = true) {
@@ -104,6 +137,14 @@ export function setupUi() {
     keepNotes();
     if (urgent) toast(text, 'success');
   });
+  setupDialog($('#confirm'));
+  // Rows rise when a panel opens, not every time its list changes.
+  for (const panel of document.querySelectorAll('.panel')) {
+    panel.addEventListener('beforetoggle', event => {
+      panel.classList.toggle('is-opening', event.newState === 'open');
+      if (event.newState === 'open') setTimeout(() => panel.classList.remove('is-opening'), 700);
+    });
+  }
   $('#notes-clear').addEventListener('click', () => { notes = []; keepNotes(); });
   $('#notes-panel').addEventListener('toggle', event => {
     // Marked read on closing, so the unread dots can still be seen while open.

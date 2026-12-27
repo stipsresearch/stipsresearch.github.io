@@ -2,7 +2,7 @@
 import { $, $$, state, icon, isAdmin, plural, escapeHtml } from './state.js';
 import { products, findProduct, total, level, variants, setQuantity, resetSample, stock, isSaving, updatedText } from './stock.js';
 import { picture } from './catalog.js';
-import { countTo, rearrange, slideMark, replay } from './motion.js';
+import { countTo, rearrange, slideMark, roll } from './motion.js';
 import { toast, confirmAction } from './ui.js';
 
 /* ---- Manage stock ---- */
@@ -27,10 +27,13 @@ export function renderManage(change = {}) {
     for (const stepper of $$('.stepper', item)) {
       const quantity = product.sizes[stepper.dataset.size];
       const input = $('input', stepper);
-      if (Number(input.value) !== quantity || input.value === '') input.value = quantity;
+      const before = Number(input.value);
+      if (before !== quantity || input.value === '') {
+        input.value = quantity;
+        if (change.productId === product.id && change.size === stepper.dataset.size) roll(input, quantity > before);
+      }
       stepper.className = `stepper is-${level(quantity)}`;
       $('[data-step="-1"]', stepper).disabled = quantity === 0;
-      if (change.productId === product.id && change.size === stepper.dataset.size) replay(stepper, 'is-changed');
     }
   }
   const all = variants();
@@ -52,7 +55,9 @@ function filterManage(animate = true) {
   if (animate) rearrange([...rows.values()], update); else update();
 }
 export function renderSaving() {
-  $('#save-state').textContent = stock.mode === 'shared'
+  const status = $('#save-state');
+  status.dataset.state = stock.mode === 'shared' ? isSaving() ? 'saving' : 'saved' : 'none';
+  $('span', status).textContent = stock.mode === 'shared'
     ? isSaving() ? 'Saving for everyone…' : `Saved for everyone. ${updatedText()}.`
     : stock.mode === 'local' ? 'Saved in this browser only.' : stock.mode === 'loading' ? 'Loading counts…' : 'Not connected to the shared counts.';
 }

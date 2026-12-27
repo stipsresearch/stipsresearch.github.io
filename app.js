@@ -3,7 +3,7 @@
 import { FAQS } from './js/data.js';
 import { $, $$, state, on, icon, readStore, canManageStock, isAdmin } from './js/state.js';
 import { stock, loadStock, closeStock, findProduct } from './js/stock.js';
-import { changePage, slideMark, replay } from './js/motion.js';
+import { changePage, crossFade, slideMark, replay } from './js/motion.js';
 import { hang } from './js/rail.js';
 import { setupUi, toast } from './js/ui.js';
 import { startAuth, setAuthMode } from './js/auth.js';
@@ -153,10 +153,9 @@ function setupTheme() {
     $('meta[name=theme-color]').content = root.dataset.theme === 'dark' ? '#0b1a36' : '#0b47a8';
   };
   button.addEventListener('click', () => {
-    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
-    try { localStorage.setItem('stips_theme', root.dataset.theme); } catch { /* The choice lasts for this visit. */ }
-    label();
-    replay(button, 'is-turned');
+    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('stips_theme', next); } catch { /* The choice lasts for this visit. */ }
+    crossFade(() => { root.dataset.theme = next; label(); replay(button, 'is-turned'); });
   });
   label();
 }

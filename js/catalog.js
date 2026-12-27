@@ -3,8 +3,8 @@ import { CATEGORIES, SIZES } from './data.js';
 import { garment } from './garments.js';
 import { $, $$, state, icon, plural, escapeHtml, emit, writeStore } from './state.js';
 import { products, findProduct, total, level, levelText, variants, stock, updatedText, announceRestocks } from './stock.js';
-import { countTo, rearrange, growFrom, flyTo, slideMark, replay } from './motion.js';
-import { closeOnBackdrop } from './ui.js';
+import { countTo, rearrange, openDialog, closeDialog, flyTo, beat, bump, swing, foldAway, slideMark } from './motion.js';
+import { setupDialog } from './ui.js';
 
 const filters = { category: 'all', gender: 'all', size: 'all', status: 'all', query: '' };
 const cards = new Map();
@@ -155,9 +155,8 @@ export function openProduct(id, origin, size) {
   $('#product-find').hidden = product.category === 'neckties';
   $('#product-sizes').innerHTML = sizes.map(entry => `<button type="button" data-size="${entry}"><b>${sizeName(entry)}</b><span></span></button>`).join('');
   renderProduct();
-  dialog.showModal();
+  openDialog(dialog, origin?.querySelector?.('.garment, .photo') || origin);
   dialog.scrollTop = 0;
-  growFrom(dialog, origin?.querySelector?.('.garment, .photo') || origin);
 }
 export function renderProduct() {
   const product = findProduct(openId);
@@ -178,10 +177,7 @@ export function renderProduct() {
   $('i', box).style.scale = `${quantity / most} 1`;
   $('strong', box).textContent = text;
   $('span', box).textContent = hint;
-  const saved = state.saved.includes(product.id);
-  const save = $('#product-save');
-  save.setAttribute('aria-pressed', String(saved));
-  save.innerHTML = `${icon('heart')}${saved ? 'Saved' : 'Save'}`;
+  $('#product-save').setAttribute('aria-pressed', String(state.saved.includes(product.id)));
 }
 
 /* ---- Saved items ---- */
@@ -192,19 +188,36 @@ export function toggleSaved(id, origin) {
   state.saved = saving ? [...state.saved, id] : state.saved.filter(entry => entry !== id);
   writeStore('stips_saved_items', state.saved);
   announceRestocks();
-  renderSaved();
   fillCard(product);
   if (openId) renderProduct();
-  if (saving) {
-    flyTo(origin, $('#saved-button'), icon('heart'));
-    replay(origin?.querySelector?.('.icon'), 'is-popped');
+  const row = origin?.closest('.saved');
+  if (row) {
+    // Keep the keyboard in the list when the pressed row goes away.
+    const next = row.nextElementSibling || row.previousElementSibling;
+    (next ? $('[data-save]', next) : $('#saved-button')).focus({ preventScroll: true });
+    row.inert = true;
+    labelSaved(); showCount();
+    foldAway(row).then(() => { if (!state.saved.length) renderSaved(); });
+    return;
   }
+  // The badge waits for the heart that is on its way to it.
+  const flies = saving && !origin?.closest('dialog');
+  renderSaved(flies);
+  beat(origin, saving);
+  if (flies) flyTo(origin, $('#saved-button'), icon('heart')).then(showCount);
 }
-export function renderSaved() {
+function showCount() {
   const count = $('#saved-count');
-  count.textContent = state.saved.length;
-  count.hidden = !state.saved.length;
-  $('#saved-button').setAttribute('aria-label', `Saved items, ${state.saved.length}`);
+  const before = count.hidden ? 0 : Number(count.textContent);
+  const now = state.saved.length;
+  if (now) count.textContent = now;
+  count.hidden = !now;
+  if (now > before) bump(count, !before);
+}
+const labelSaved = () => $('#saved-button').setAttribute('aria-label', `Saved items, ${state.saved.length}`);
+export function renderSaved(keepCount = false) {
+  labelSaved();
+  if (!keepCount) showCount();
   $('#saved-list').innerHTML = state.saved.length ? state.saved.map(id => {
     const product = findProduct(id);
     const gone = Object.entries(product.sizes).filter(([, quantity]) => !quantity).map(([size]) => sizeName(size));
@@ -294,29 +307,37 @@ export function setupCatalog(go) {
 
   document.addEventListener('click', event => {
     const save = event.target.closest('[data-save]');
-    if (save) { toggleSaved(save.dataset.save, save.closest('.panel') ? null : save); return; }
+    if (save) { toggleSaved(save.dataset.save, save); return; }
     const open = event.target.closest('button[data-open]');
     if (!open) return;
     if (open.closest('.panel')) $('#saved-panel').hidePopover();
     openProduct(open.dataset.open, open, open.dataset.size);
   });
 
+  // A garment swings when the mouse arrives and finishes even if it leaves.
+  document.addEventListener('pointerover', event => {
+    if (event.pointerType !== 'mouse') return;
+    const item = event.target.closest('.card-open, .low-item, .matches button');
+    if (!item || item.contains(event.relatedTarget)) return;
+    const hanging = $('.garment', item);
+    if (hanging && !hanging.getAnimations().length) swing(hanging);
+  });
+
   const dialog = $('#product');
-  closeOnBackdrop(dialog);
-  $('[data-close]', dialog).addEventListener('click', () => dialog.close());
+  setupDialog(dialog, { closeOutside: true });
+  $('[data-close]', dialog).addEventListener('click', () => closeDialog(dialog));
   dialog.addEventListener('close', () => { openId = null; });
   $('#product-sizes').addEventListener('click', event => {
     const button = event.target.closest('button');
     if (!button || button.dataset.size === openSize) return;
     openSize = button.dataset.size;
     renderProduct();
-    replay($('.stage-swing'), 'is-tugged');
+    swing($('.stage-swing'));
   });
   $('#product-save').addEventListener('click', event => { if (openId) toggleSaved(openId, event.currentTarget); });
   $('#product-find').addEventListener('click', () => {
     const product = findProduct(openId);
-    dialog.close();
     emit('find-size', product);
-    navigate('sizes');
+    closeDialog(dialog).then(() => navigate('sizes'));
   });
 }

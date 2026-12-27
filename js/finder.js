@@ -3,7 +3,7 @@ import { SIZE_CHART, SIZES } from './data.js';
 import { $, $$, icon, on } from './state.js';
 import { products, level, levelText } from './stock.js';
 import { picture } from './catalog.js';
-import { replay } from './motion.js';
+import { replay, slideMark, swing } from './motion.js';
 
 const ITEMS = [['uniforms', 'Polo / blouse'], ['pants', 'Slacks / skirt'], ['shirts', 'Washday shirt'], ['pe-shirts', 'P.E. shirt'], ['pe-pants', 'P.E. joggers']];
 let last = null;
@@ -45,7 +45,7 @@ export function renderFinder() {
   $('#size-track').style.setProperty('--at', index);
   $$('#size-track li').forEach((node, position) => node.classList.toggle('is-on', position === index));
   $$('#chart tbody tr').forEach((node, position) => node.classList.toggle('is-on', position === index));
-  if (size !== last) { if (last) { replay($('#mirror-size'), 'is-popped'); replay(mirror, 'is-tugged'); } last = size; }
+  if (size !== last) { if (last) { replay($('#mirror-size'), 'is-popped'); swing($('.garment', mirror)); } last = size; }
   const heading = `You're likely a ${size}`.replace(/a (XS|S|M|L|XL)$/, (_, letter) => `an ${letter}`);
   if ($('#finder-heading').textContent !== heading) $('#finder-heading').textContent = heading;
   $('#finder-reason').textContent = reason;
@@ -62,8 +62,15 @@ export function setupFinder() {
   $('#chart').innerHTML = `<thead><tr><th scope="col">Size</th><th scope="col">Height</th><th scope="col">Weight</th><th scope="col">Chest</th><th scope="col">Waist</th></tr></thead><tbody>${SIZE_CHART.map(entry => `<tr><th scope="row">${entry.size}</th><td>${entry.heightText}<small>${entry.feet}</small></td><td>${entry.weightText}</td><td>${entry.chest}</td><td>${entry.waist}</td></tr>`).join('')}</tbody>`;
   const form = $('#finder');
   form.addEventListener('submit', event => event.preventDefault());
+  const marks = new Map();
+  for (const input of $$('.segmented input:checked', form)) marks.set(input.name, input.nextElementSibling);
   form.addEventListener('input', event => {
-    const { id, value } = event.target;
+    const { id, value, name } = event.target;
+    if (marks.has(name)) {
+      const mark = event.target.nextElementSibling;
+      slideMark(marks.get(name).getBoundingClientRect(), mark, '::before');
+      marks.set(name, mark);
+    }
     if (id === 'height' || id === 'weight') $(`#${id}-number`).value = value;
     if (id.endsWith('-number')) {
       const range = $(`#${id.replace('-number', '')}`);
@@ -84,6 +91,7 @@ export function setupFinder() {
   on('find-size', product => {
     $(`#finder input[name=item][value="${product.category}"]`).checked = true;
     if (product.gender !== 'Unisex') $(`#finder input[name=gender][value="${product.gender}"]`).checked = true;
+    marks.set('gender', $('#finder input[name=gender]:checked').nextElementSibling);
     renderFinder();
   });
   renderFinder();

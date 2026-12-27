@@ -1,7 +1,7 @@
 // Sign in, sign up, password reset and the session.
 import { $, $$, state, emit } from './state.js';
 import { setMessage } from './ui.js';
-import { replay } from './motion.js';
+import { replay, nudge, slideMark } from './motion.js';
 
 const COPY = {
   signin: ['Welcome back', 'Sign in to check stock and sizes.', 'Sign in'],
@@ -14,7 +14,7 @@ let recovering = false;
 
 const message = (text, isError = true) => {
   setMessage($('#auth-message'), text, isError);
-  if (text && isError) replay($('#auth-message'), 'is-nudged');
+  if (text && isError) nudge($('#auth-message'));
 };
 
 export function setAuthMode(next, focus = false) {
@@ -24,7 +24,11 @@ export function setAuthMode(next, focus = false) {
   $('#auth-description').textContent = description;
   $('#auth-submit').textContent = submit;
   $('#auth-tabs').hidden = mode === 'recovery';
-  $$('#auth-tabs button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.auth === (mode === 'signup' ? 'signup' : 'signin'))));
+  const tab = $(`#auth-tabs [data-auth=${mode === 'signup' ? 'signup' : 'signin'}]`);
+  const oldTab = $('#auth-tabs [aria-pressed=true]');
+  const from = oldTab?.getBoundingClientRect();
+  $$('#auth-tabs button').forEach(button => button.setAttribute('aria-pressed', String(button === tab)));
+  if (oldTab && oldTab !== tab) slideMark(from, tab, '::before');
   $$('#auth-form [data-for]').forEach(node => { node.hidden = !node.dataset.for.split(' ').includes(mode); });
   $('#auth-password').autocomplete = mode === 'signin' ? 'current-password' : 'new-password';
   $$('#auth-form [aria-invalid]').forEach(input => input.removeAttribute('aria-invalid'));

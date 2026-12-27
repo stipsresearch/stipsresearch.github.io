@@ -206,7 +206,7 @@
       <!-- Manage stock -->
       <section class="page" id="page-manage" data-title="Manage stock" hidden>
         <div class="shell">
-          <div class="page-head"><div><h1>Manage stock</h1><p class="muted" id="save-state" role="status"></p></div>
+          <div class="page-head"><div><h1>Manage stock</h1><p class="muted save-state" id="save-state" role="status" data-state="none"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="ring" cx="12" cy="12" r="9.5" pathLength="1"/><path class="tick" d="m7.8 12.4 2.9 2.9 5.6-6" pathLength="1"/></svg><span></span></p></div>
             <div class="row"><button class="button secondary" id="export-csv" type="button"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Download CSV</button><button class="button primary" id="print-report" type="button"><svg class="icon" aria-hidden="true"><use href="#i-print"/></svg>Print report</button></div></div>
           <dl class="kpis"><div><dt>Items</dt><dd id="kpi-items">0</dd></div><div><dt>Pieces on hand</dt><dd id="kpi-total">0</dd></div><div><dt>Running low</dt><dd id="kpi-low">0</dd></div><div><dt>Sold out</dt><dd id="kpi-out">0</dd></div></dl>
           <div class="manage-bar"><div class="segmented" id="manage-filter" role="group" aria-label="Show"><button type="button" data-show="all" aria-pressed="true">All items</button><button type="button" data-show="attention" aria-pressed="false">Needs restock</button></div>
@@ -249,7 +249,7 @@
       <p class="muted" id="product-desc"></p>
       <div class="size-picker" id="product-sizes" role="group" aria-label="Choose a size"></div>
       <div class="availability" id="product-availability" role="status"></div>
-      <div class="row"><button class="button primary" id="product-find" type="button">Find my size</button><button class="button secondary" id="product-save" type="button" aria-pressed="false"></button></div>
+      <div class="row"><button class="button primary" id="product-find" type="button">Find my size</button><button class="button secondary" id="product-save" type="button" aria-label="Save this item" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg><span class="swap" aria-hidden="true"><span>Save</span><span>Saved</span></span></button></div>
     </div>
   </dialog>
 

@@ -23,10 +23,12 @@ export function hang(rail) {
   const draw = item => { item.body.style.transform = `translateX(${item.x.toFixed(2)}px) rotate(${item.angle.toFixed(3)}deg)`; };
   const tick = now => {
     frame = 0;
-    let time = Math.min(.05, (now - last) / 1000 || .016);
+    const time = Math.min(.05, (now - last) / 1000 || .016);
+    const steps = Math.max(1, Math.round(time * 120));
+    const step = time / steps;
     last = now;
     let moving = false;
-    for (let step = 1 / 120; time > 0; time -= step) for (const item of items) {
+    for (let count = 0; count < steps; count++) for (const item of items) {
       if (item.wait > 0) { item.wait -= step; continue; }
       const push = -SLIDE * item.x - SLIDE_DAMP * item.v;
       item.v += push * step; item.x += item.v * step;
