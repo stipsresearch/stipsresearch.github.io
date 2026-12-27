@@ -1,1553 +1,261 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>STIPS - STI Proware Stock Checker</title>
-    <link rel="stylesheet" href="styles.css" />
-  </head>
-  <body>
-    <div class="app-boot-screen" id="app-boot-screen" role="status" aria-live="polite">
-      <div class="app-boot-card">
-        <div class="app-boot-brand">STIPS</div>
-        <p class="app-boot-message">Preparing your account</p>
-        <div class="app-boot-skeleton" aria-hidden="true">
-          <span class="skeleton-line skeleton-line-wide"></span>
-          <span class="skeleton-line"></span>
-          <span class="skeleton-line skeleton-line-short"></span>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>STIPS · STI Proware stock checker</title>
+  <meta name="description" content="See which STI Ortigas-Cainta Proware uniforms are in stock, size by size, and find your size before you line up.">
+  <meta name="theme-color" content="#0b47a8">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/manrope-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    // Set the theme before the first paint so the page never flashes.
+    try { document.documentElement.dataset.theme = localStorage.getItem('stips_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch { document.documentElement.dataset.theme = 'light'; }
+  </script>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+  <script defer src="supabase-config.js"></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body data-view="boot">
+  <svg class="sprite" aria-hidden="true" focusable="false"><symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7M6 9.5V20h12V9.5M10 20v-6h4v6"/></symbol><symbol id="i-stock" viewBox="0 0 24 24"><path d="M12 8V6.5c0-1.6 2-1.7 2-3.4a2 2 0 1 0-4 0M12 8 3 15c-1 .8-.5 2 .7 2h16.6c1.2 0 1.7-1.2.7-2L12 8ZM7 17v4h10v-4"/></symbol><symbol id="i-sizes" viewBox="0 0 24 24"><path d="M3 8h18v8H3zM7 8v3M11 8v4M15 8v3M19 8v4"/></symbol><symbol id="i-manage" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4.5v5M8 14.5v5"/></symbol><symbol id="i-accounts" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.4-4 3-6 6.5-6s6.1 2 6.5 6M16 5a3.5 3.5 0 0 1 0 6.500M18 14.500c2 .8 3.2 2.7 3.5 5.5"/></symbol><symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.500a2.5 2.5 0 1 1 3.7 2.200c-.8.5-1.2 1-1.2 1.900M12 16.800v.1"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.3-4.3"/></symbol><symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 6-2.5 7.5-2.5 7.500h17S18 15 18 9M10 20a2.3 2.3 0 0 0 4 0"/></symbol><symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.500S3.5 15.6 3.5 9.300A4.7 4.7 0 0 1 12 6.600a4.7 4.7 0 0 1 8.5 2.700c0 6.3-8.5 11.2-8.5 11.200Z"/></symbol><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c.5-4.5 3.5-7 8-7s7.5 2.5 8 7"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.500A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.500Z"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.5 12h2M19.5 12h2M5.3 5.300l1.4 1.400M17.3 17.300l1.4 1.400M18.7 5.300l-1.4 1.400M6.7 17.300l-1.4 1.4"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol><symbol id="i-left" viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></symbol><symbol id="i-right" viewBox="0 0 24 24"><path d="m9.5 5 7 7-7 7"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.500L19 7.5"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 8v5M12 16.500v.1M10.3 4 2.7 17.500A2 2 0 0 0 4.4 20.500h15.200a2 2 0 0 0 1.7-3L13.7 4a2 2 0 0 0-3.4 0Z"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.800v.1"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol><symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V3.500h10V9M7 17H4V9h16v8h-3M7 14h10v6.500H7z"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M4 20h16"/></symbol><symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M14 4H5v16h9M10 12h11m-4-4 4 4-4 4"/></symbol><symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-1.5 6M20 5v6h-6"/></symbol></svg>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <div class="boot" id="boot" role="status">
+    <svg class="boot-hanger" viewBox="0 0 120 80" aria-hidden="true"><path d="M60 34v-8c0-6 9-6 9-14a9 9 0 1 0-18 0M60 34 12 62c-5 3-3 9 2 9h92c5 0 7-6 2-9Z"/></svg>
+    <span>Opening STIPS</span>
+    <p class="boot-slow" id="boot-slow" hidden>This is taking longer than it should. Check your internet, then reload.<button type="button" class="button accent" onclick="location.reload()">Reload</button></p>
+    <noscript>STIPS needs JavaScript to show stock. Turn it on and reload the page.</noscript>
+  </div>
+  <script>
+    // Outside app.js on purpose: it has to work when app.js or a library never arrives.
+    setTimeout(() => { const slow = document.getElementById('boot-slow'); if (slow) slow.hidden = false; }, 8000);
+  </script>
+
+  <!-- Sign in -->
+  <div class="gate" id="gate" hidden>
+    <section class="gate-poster" aria-label="About STIPS">
+      <div class="rail rail-gate" id="gate-rail" aria-hidden="true"></div>
+      <div class="gate-copy">
+        <h1 class="big-title"><span class="line"><span>Check your size</span></span> <span class="line"><span>before you line up.</span></span></h1>
+        <p>See what the STI Ortigas-Cainta Proware Shop has left, size by size.</p>
+      </div>
+    </section>
+    <main class="gate-panel">
+      <div class="gate-card">
+        <p class="wordmark" aria-label="STIPS">STIPS</p>
+        <div class="segmented" id="auth-tabs" role="group" aria-label="Account access">
+          <button type="button" data-auth="signin" aria-pressed="true">Sign in</button>
+          <button type="button" data-auth="signup" aria-pressed="false">Create account</button>
+        </div>
+        <h2 id="auth-heading">Welcome back</h2>
+        <p class="muted" id="auth-description">Sign in to check stock and sizes.</p>
+        <form id="auth-form" novalidate>
+          <div class="field" data-for="signup" hidden><label for="auth-name">Full name</label><input id="auth-name" autocomplete="name" maxlength="120"></div>
+          <div class="field" data-for="signup" hidden><label for="auth-student-id">Student ID</label><input id="auth-student-id" autocomplete="off" maxlength="40"></div>
+          <div class="field" data-for="signin signup forgot"><label for="auth-email">Email</label><input id="auth-email" type="email" autocomplete="email" placeholder="you@example.com"></div>
+          <div class="field" data-for="signin signup recovery">
+            <label for="auth-password">Password</label>
+            <span class="password"><input id="auth-password" type="password" autocomplete="current-password" minlength="8" aria-describedby="password-hint"><button type="button" id="password-toggle" aria-label="Show password" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg></button></span>
+            <small id="password-hint" data-for="signup recovery" hidden>At least 8 characters.</small>
+          </div>
+          <div class="field" data-for="signup recovery" hidden><label for="auth-confirm">Confirm password</label><input id="auth-confirm" type="password" autocomplete="new-password"></div>
+          <p class="form-message" id="auth-message" role="alert" hidden></p>
+          <button class="button primary wide" id="auth-submit" type="submit">Sign in</button>
+          <button class="text-button" type="button" data-auth="forgot" data-for="signin">Forgot your password?</button>
+          <button class="text-button" type="button" data-auth="signin" data-for="forgot" hidden>Back to sign in</button>
+          <div class="oauth" data-for="signin">
+            <p class="divider"><span>or</span></p>
+            <button type="button" class="button secondary wide" id="microsoft"><svg width="18" height="18" viewBox="0 0 23 23" aria-hidden="true"><path d="M0 0h11v11H0z" fill="#f25022"/><path d="M12 0h11v11H12z" fill="#7fba00"/><path d="M0 12h11v11H0z" fill="#00a4ef"/><path d="M12 12h11v11H12z" fill="#ffb900"/></svg>Continue with Microsoft</button>
+          </div>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <!-- Signed-in app -->
+  <div class="portal" id="portal" hidden>
+    <header class="topbar">
+      <div class="shell topbar-row">
+        <a class="wordmark" href="#/home" aria-label="STIPS home">STIPS</a>
+        <nav class="topnav" aria-label="Main"><ul><li><a href="#/home" data-route="home">Home</a></li><li><a href="#/stock" data-route="stock">Stock</a></li><li><a href="#/sizes" data-route="sizes">Size finder</a></li><li data-role="staff" hidden><a href="#/manage" data-route="manage">Manage</a></li><li data-role="admin" hidden><a href="#/accounts" data-route="accounts">Accounts</a></li><li><a href="#/help" data-route="help">Help</a></li></ul></nav>
+        <form class="search" id="search" role="search">
+          <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+          <input id="search-input" type="search" role="combobox" aria-label="Search items" aria-autocomplete="list" aria-expanded="false" aria-controls="search-results" placeholder="Search items or sizes" autocomplete="off">
+          <div class="search-results" id="search-results" role="listbox" aria-label="Matching items" hidden></div>
+        </form>
+        <div class="tools">
+          <button class="tool" id="theme-toggle" type="button" aria-label="Switch to dark theme"><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg></button>
+          <button class="tool" id="notes-button" type="button" popovertarget="notes-panel" aria-label="Notifications"><svg class="icon" aria-hidden="true"><use href="#i-bell"/></svg><b class="count" id="notes-count" hidden></b></button>
+          <button class="tool" id="saved-button" type="button" popovertarget="saved-panel" aria-label="Saved items"><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg><b class="count" id="saved-count" hidden></b></button>
+          <button class="tool avatar" id="profile-button" type="button" popovertarget="profile-panel" aria-label="Your account"></button>
         </div>
       </div>
+    </header>
+
+    <div class="panel" id="notes-panel" popover>
+      <div class="panel-head"><h2>Notifications</h2><button class="text-button" id="notes-clear" type="button">Clear all</button></div>
+      <ul class="panel-list" id="notes-list"></ul>
+    </div>
+    <div class="panel" id="saved-panel" popover>
+      <div class="panel-head"><h2>Saved items</h2></div>
+      <ul class="panel-list" id="saved-list"></ul>
+    </div>
+    <div class="panel" id="profile-panel" popover>
+      <div class="profile"><span class="avatar" aria-hidden="true"></span><div><strong id="profile-name"></strong><span id="profile-email"></span></div></div>
+      <dl class="facts"><div><dt>Student ID</dt><dd id="profile-id"></dd></div><div><dt>Access</dt><dd id="profile-role"></dd></div><div><dt>Campus</dt><dd>STI Ortigas-Cainta</dd></div></dl>
+      <button class="button secondary wide" id="sign-out" type="button"><svg class="icon" aria-hidden="true"><use href="#i-out"/></svg>Sign out</button>
     </div>
 
-    <!-- Login View -->
-    <div id="login-view" class="page-view active login-view">
-      <div class="login-card grid grid-2">
-        <!-- Left Welcome Banner -->
-        <div class="login-banner">
-          <div class="login-banner-text">
-            <div class="stips-wordmark">STIPS</div>
-            <p class="stips-tagline">Check Merchandise Stock</p>
-            <p>
-              Check uniform availability, size stocks, and get personalized size
-              recommendations before visiting the STI Ortigas-Cainta Proware
-              Shop.
-            </p>
+    <p class="stock-notice" id="stock-notice" role="status" hidden></p>
+
+    <main id="main" tabindex="-1">
+      <!-- Home -->
+      <section class="page" id="page-home" data-title="Home">
+        <div class="hero">
+          <div class="shell hero-copy">
+            <h1 class="big-title"><span class="line"><span>Check your size</span></span> <span class="line"><span>before you line up.</span></span></h1>
+            <div class="hero-side">
+              <p id="hero-status">Loading the latest counts.</p>
+              <div class="row"><a class="button accent" href="#/stock">Check stock <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a><a class="button ghost" href="#/sizes">Find my size</a></div>
+            </div>
           </div>
-          <div class="login-banner-footer">
-            &copy; 2026 STIPS &bull; STI Ortigas-Cainta Proware
-          </div>
+          <div class="rail" id="home-rail" role="group" aria-label="Items on the rail"></div>
         </div>
-
-        <!-- Right Login Form -->
-        <div class="login-form-side">
-          <div class="login-header">
-            <h3 id="auth-heading">Welcome Back</h3>
-            <p id="auth-description">
-              Sign in to check stock and size availability.
-            </p>
-          </div>
-
-          <div class="role-tabs" role="tablist" aria-label="Account access">
-            <button
-              type="button"
-              class="role-tab active"
-              id="auth-mode-signin"
-              role="tab"
-              aria-selected="true"
-              onclick="setAuthMode('signin')"
-            >
-              Sign In
-            </button>
-            <button
-              type="button"
-              class="role-tab"
-              id="auth-mode-signup"
-              role="tab"
-              aria-selected="false"
-              onclick="setAuthMode('signup')"
-            >
-              Create Account
-            </button>
-          </div>
-
-          <form id="login-form" onsubmit="handleAuthSubmit(event)">
-            <div class="form-group" id="signup-name-group" hidden>
-              <label for="auth-name">Full Name</label>
-              <input
-                type="text"
-                id="auth-name"
-                class="input-control"
-                placeholder="Enter your full name"
-                autocomplete="name"
-              />
-            </div>
-            <div class="form-group" id="signup-student-id-group" hidden>
-              <label for="auth-student-id">Student ID</label>
-              <input
-                type="text"
-                id="auth-student-id"
-                class="input-control"
-                placeholder="Enter your student ID"
-                autocomplete="off"
-              />
-            </div>
-            <div class="form-group">
-              <label for="auth-email">Email</label>
-              <input
-                type="email"
-                id="auth-email"
-                class="input-control"
-                placeholder="example@gmail.com"
-                autocomplete="email"
-                required
-              />
-            </div>
-            <div class="form-group">
-              <label for="auth-password">Password</label>
-              <input
-                type="password"
-                id="auth-password"
-                class="input-control"
-                placeholder="At least 8 characters"
-                autocomplete="current-password"
-                minlength="8"
-                required
-              />
-            </div>
-            <div class="form-group" id="signup-confirm-group" hidden>
-              <label for="auth-confirm-password">Confirm Password</label>
-              <input
-                type="password"
-                id="auth-confirm-password"
-                class="input-control"
-                placeholder="Re-enter your password"
-                autocomplete="new-password"
-                minlength="8"
-              />
-            </div>
-
-            <div class="login-options" id="login-options">
-              <a
-                href="#"
-                class="forgot-pass"
-                onclick="handlePasswordReset(event)"
-                >Forgot password?</a
-              >
-            </div>
-
-            <p
-              class="auth-config-status"
-              id="auth-config-status"
-              role="status"
-              hidden
-            ></p>
-            <div class="login-actions">
-              <button
-                type="submit"
-                class="btn btn-primary w-full"
-                id="auth-submit"
-                style="height: 48px"
-              >
-                Sign In
-              </button>
-
-              <div class="oauth-actions" id="oauth-actions">
-                <div class="divider">OR SIGN IN WITH</div>
-
-                <button
-                  type="button"
-                  class="btn microsoft-btn w-full"
-                  style="height: 48px"
-                  onclick="handleMicrosoftLogin()"
-                >
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 23 23"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <path d="M0 0H11V11H0V0Z" fill="#F25022" />
-                    <path d="M12 0H23V11H12V0Z" fill="#7FBA00" />
-                    <path d="M0 12H11V23H0V12Z" fill="#00A4EF" />
-                    <path d="M12 12H23V23H12V12Z" fill="#FFB900" />
-                  </svg>
-                  Sign in with Microsoft
-                </button>
-              </div>
-            </div>
-          </form>
-        </div>
-      </div>
-    </div>
-
-    <!-- Main App Portal -->
-    <div id="portal-view" class="page-view">
-      <!-- Top Header & Navigation -->
-      <header>
-        <div class="header-top">
-          <div class="container flex align-center justify-between gap-2">
-            <!-- STIPS Brand Name -->
-            <div class="portal-title" onclick="switchPage('home')">
-              <span class="stips-badge-mark">STIPS</span>
-              <span class="stips-sub-mark">PROWARE STOCK</span>
-            </div>
-
-            <!-- Global Search Bar -->
-            <div class="search-bar">
-              <input
-                type="text"
-                id="global-search"
-                placeholder="Search uniforms, neckties, P.E. wear, sizes..."
-                onkeyup="handleGlobalSearch(event)"
-                onkeydown="handleGlobalSearchKeydown(event)"
-                role="combobox"
-                aria-autocomplete="list"
-                aria-controls="global-search-suggestions"
-                aria-expanded="false"
-              />
-              <svg viewBox="0 0 24 24">
-                <path
-                  d="M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z"
-                />
-              </svg>
-              <div
-                class="search-suggestions"
-                id="global-search-suggestions"
-                role="listbox"
-                aria-label="Matching Proware items"
-                hidden
-              ></div>
-            </div>
-
-            <!-- Header Icons: Notifications, Saved Items, User Profile -->
-            <div class="nav-actions">
-              <!-- Notifications Bell -->
-              <div style="position: relative">
-                <button
-                  class="btn-icon"
-                  title="Notifications"
-                  id="notification-toggle"
-                  aria-label="Notifications"
-                  aria-controls="dropdown-notifications"
-                  aria-expanded="false"
-                  onclick="toggleDropdown('dropdown-notifications')"
-                >
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <path
-                      d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"
-                    ></path>
-                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-                  </svg>
-                  <span class="badge-count" id="noti-dot" aria-hidden="true" hidden></span>
-                </button>
-                <div class="header-dropdown-panel" id="dropdown-notifications" aria-hidden="true">
-                  <div class="dropdown-header-row">
-                    <h4>Notifications</h4>
-                    <button type="button" class="notification-clear-button" onclick="clearNotifications()">Clear all</button>
-                  </div>
-                  <div
-                    class="dropdown-items-list"
-                    id="notifications-list"
-                  ></div>
-                </div>
-              </div>
-
-              <!-- Saved Items / Watchlist -->
-              <div style="position: relative">
-                <button
-                  class="btn-icon"
-                  title="Saved Items"
-                  onclick="toggleDropdown('dropdown-saved')"
-                >
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <path
-                      d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"
-                    ></path>
-                  </svg>
-                  <span class="badge-count" id="saved-count">0</span>
-                </button>
-                <div class="header-dropdown-panel" id="dropdown-saved">
-                  <div class="dropdown-header-row">
-                    <h4>Saved Items</h4>
-                    <span class="badge badge-gold" id="saved-badge-qty"
-                      >0 items</span
-                    >
-                  </div>
-                  <div
-                    class="dropdown-items-list"
-                    id="saved-dropdown-items"
-                  ></div>
-                  <div class="dropdown-footer">
-                    <button
-                      class="btn btn-primary w-full"
-                      onclick="
-                        switchPage('stock');
-                        toggleDropdown();
-                      "
-                    >
-                      Check All Stock
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <!-- User Profile -->
-              <div style="position: relative">
-                <button
-                  class="btn-icon"
-                  title="Account Profile"
-                  onclick="toggleDropdown('dropdown-profile')"
-                >
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                    <circle cx="12" cy="7" r="4"></circle>
-                  </svg>
-                </button>
-                <div
-                  class="header-dropdown-panel profile-dropdown-panel"
-                  id="dropdown-profile"
-                >
-                  <div
-                    class="flex align-center gap-2"
-                    style="
-                      border-bottom: 1px solid var(--border-color);
-                      padding-bottom: 1rem;
-                      margin-bottom: 1rem;
-                    "
-                  >
-                    <div
-                      class="student-avatar"
-                      style="
-                        width: 48px;
-                        height: 48px;
-                        font-size: 1.1rem;
-                        border-width: 2px;
-                      "
-                    >
-                      ST
-                    </div>
-                    <div>
-                      <h4
-                        style="font-size: 0.95rem; margin-bottom: 0.1rem"
-                        id="user-display-name"
-                      >
-                        Signed out
-                      </h4>
-                      <p
-                        style="font-size: 0.75rem; color: var(--text-secondary)"
-                        id="user-display-id"
-                      ></p>
-                    </div>
-                  </div>
-                  <div
-                    class="flex flex-column gap-2"
-                    style="
-                      font-size: 0.85rem;
-                      font-weight: 500;
-                      color: var(--text-secondary);
-                    "
-                  >
-                    <div class="flex justify-between">
-                      <span>Campus:</span>
-                      <span style="font-weight: 700; color: var(--text-primary)"
-                        >STI Ortigas-Cainta</span
-                      >
-                    </div>
-                    <div class="flex justify-between">
-                      <span>Section / Role:</span>
-                      <span
-                        style="font-weight: 700; color: var(--text-primary)"
-                        id="user-display-section"
-                      ></span>
-                    </div>
-                    <div class="flex justify-between align-center">
-                      <span>Account Type:</span>
-                      <span class="badge badge-blue" id="user-display-role"
-                        >Not signed in</span
-                      >
-                    </div>
-                  </div>
-                  <div class="dropdown-footer">
-                    <button
-                      type="button"
-                      class="btn btn-dark w-full"
-                      style="padding: 0.5rem; font-size: 0.85rem"
-                      onclick="handleLogout()"
-                    >
-                      Log Out
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Page Navigation Menu -->
-        <div class="header-bottom">
-          <div class="container flex align-center justify-between">
-            <ul class="nav-menu">
-              <li
-                class="nav-item active"
-                id="nav-home"
-                onclick="switchPage('home')"
-              >
-                Home
-              </li>
-              <li class="nav-item" id="nav-stock" onclick="switchPage('stock')">
-                Stock Checker
-              </li>
-              <li
-                class="nav-item"
-                id="nav-size-guide"
-                onclick="switchPage('size-guide')"
-              >
-                Size Recommender
-              </li>
-              <li
-                class="nav-item"
-                id="nav-inventory"
-                onclick="switchPage('inventory')"
-                hidden
-              >
-                Manage Stock
-              </li>
-              <li
-                class="nav-item"
-                id="nav-accounts"
-                onclick="switchPage('accounts')"
-                hidden
-              >
-                Manage Accounts
-              </li>
-              <li class="nav-item" id="nav-help" onclick="switchPage('help')">
-                Help &amp; Info
-              </li>
-            </ul>
-            <button
-              type="button"
-              class="tagline-pill"
-              aria-label="Open Stock Checker"
-              onclick="switchPage('stock')"
-            >
-              Check Merchandise Stock
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <!-- Main Page Container -->
-      <main
-        class="container"
-        style="flex: 1; display: flex; flex-direction: column"
-      >
-        <!-- PAGE 1: HOME DASHBOARD -->
-        <section id="page-home" class="page-view active">
-          <div class="home-layout">
-            <!-- Left Column -->
-            <div style="display: flex; flex-direction: column; gap: 2rem">
-              <!-- Slideshow Banner -->
-              <div class="promo-slider">
-                <div
-                  class="slide active"
-                  style="
-                    background-image:
-                      linear-gradient(
-                        rgba(10, 57, 123, 0.85),
-                        rgba(10, 57, 123, 0.5)
-                      ),
-                      url(&quot;https://images.unsplash.com/photo-1541339907198-e08756dedf3f?q=80&w=800&auto=format&fit=crop&quot;);
-                  "
-                >
-                  <div class="slide-content">
-                    <span class="badge badge-gold" style="margin-bottom: 1rem"
-                      >STI ORTIGAS-CAINTA PROWARE</span
-                    >
-                    <h2>STIPS Stock Checker</h2>
-                    <p>
-                      Check real-time school wear availability and sizes online
-                      before visiting the Proware Shop. Avoid long queues and
-                      wasted trips.
-                    </p>
-                    <button
-                      class="btn btn-secondary"
-                      onclick="switchPage('stock')"
-                    >
-                      Check Merchandise Stock
-                    </button>
-                  </div>
-                  <div class="slide-overlay"></div>
-                </div>
-
-                <div
-                  class="slide"
-                  style="
-                    background-image:
-                      linear-gradient(
-                        rgba(5, 28, 62, 0.9),
-                        rgba(10, 57, 123, 0.5)
-                      ),
-                      url(&quot;https://images.unsplash.com/photo-1434030216411-0b793f4b4173?q=80&w=800&auto=format&fit=crop&quot;);
-                  "
-                >
-                  <div class="slide-content">
-                    <span
-                      class="badge badge-blue"
-                      style="
-                        background-color: rgba(255, 255, 255, 0.2);
-                        color: #fff;
-                        margin-bottom: 1rem;
-                      "
-                      >SMART FIT TOOL</span
-                    >
-                    <h2>Find Your Right Size</h2>
-                    <p>
-                      Use our height, weight, and body type size recommendation
-                      calculator and instantly see if your size is currently in
-                      stock.
-                    </p>
-                    <button
-                      class="btn btn-secondary"
-                      onclick="switchPage('size-guide')"
-                    >
-                      Open Size Recommender
-                    </button>
-                  </div>
-                  <div class="slide-overlay"></div>
-                </div>
-
-                <div
-                  class="slide"
-                  style="
-                    background-image:
-                      linear-gradient(
-                        rgba(17, 24, 39, 0.85),
-                        rgba(10, 57, 123, 0.55)
-                      ),
-                      url(&quot;https://images.unsplash.com/photo-1523240795612-9a054b0db644?q=80&w=800&auto=format&fit=crop&quot;);
-                  "
-                >
-                  <div class="slide-content">
-                    <span class="badge badge-gold" style="margin-bottom: 1rem"
-                      >INVENTORY TRACKING</span
-                    >
-                    <h2>Updated Proware Stocks</h2>
-                    <p>
-                      Track uniforms, neckties, pants, STI shirts, P.E. shirts,
-                      and P.E. pants by gender and size. Walk-in counter
-                      inquiries only.
-                    </p>
-                    <button
-                      class="btn btn-secondary"
-                      onclick="switchPage('help')"
-                    >
-                      View Store Guidelines
-                    </button>
-                  </div>
-                  <div class="slide-overlay"></div>
-                </div>
-
-                <div class="slider-dots">
-                  <div class="slider-dot active" onclick="setSlide(0)"></div>
-                  <div class="slider-dot" onclick="setSlide(1)"></div>
-                  <div class="slider-dot" onclick="setSlide(2)"></div>
-                </div>
-              </div>
-
-              <!-- Featured Proware Stock -->
-              <div>
-                <div class="section-header">
-                  <h3>Featured Proware Stock</h3>
-                  <a
-                    href="#"
-                    style="font-weight: 600; color: var(--sti-blue)"
-                    onclick="
-                      switchPage('stock');
-                      return false;
-                    "
-                    >View All Items &rarr;</a
-                  >
-                </div>
-                <div class="featured-grid" id="home-featured-grid"></div>
-              </div>
-            </div>
-
-            <!-- Right Side Panel -->
-            <div class="side-panel">
-              <!-- Live Inventory Status Summary -->
-              <div class="card payment-status-card">
-                <div class="status-indicator">
-                  <div
-                    class="indicator-dot"
-                    style="
-                      background-color: var(--success);
-                      color: var(--success);
-                    "
-                  ></div>
-                  <span>PROWARE STOCK LIVE</span>
-                </div>
-                <h4
-                  style="
-                    font-size: 0.9rem;
-                    opacity: 0.85;
-                    margin-bottom: 0.25rem;
-                  "
-                >
-                  TOTAL STOCK ON HAND
-                </h4>
-                <h2
-                  style="
-                    font-size: 2.2rem;
-                    font-weight: 800;
-                    color: var(--sti-yellow);
-                  "
-                  id="home-total-stock"
-                >
-                  0 pcs
-                </h2>
-
-                <div class="payment-due-info">
-                  <div
-                    class="flex justify-between"
-                    style="margin-bottom: 0.4rem"
-                  >
-                    <span>In Stock Items:</span>
-                    <strong style="color: #fff" id="home-instock-count"
-                      >0</strong
-                    >
-                  </div>
-                  <div
-                    class="flex justify-between"
-                    style="margin-bottom: 0.4rem"
-                  >
-                    <span>Low Stock Alerts:</span>
-                    <strong
-                      style="color: var(--sti-yellow)"
-                      id="home-lowstock-count"
-                      >0</strong
-                    >
-                  </div>
-                  <div
-                    class="flex justify-between"
-                    style="margin-bottom: 0.5rem"
-                  >
-                    <span>Out of Stock Variants:</span>
-                    <strong style="color: #fca5a5" id="home-outstock-count"
-                      >0</strong
-                    >
-                  </div>
-                  <button
-                    class="btn btn-secondary w-full"
-                    style="margin-top: 0.75rem"
-                    onclick="switchPage('size-guide')"
-                  >
-                    Get Size Recommendation
-                  </button>
-                </div>
-              </div>
-
-              <!-- Proware Restock & Schedule Calendar -->
-              <div class="card calendar-widget">
-                <div class="calendar-header">
-                  <span id="mini-calendar-month" aria-live="polite"></span>
-                  <div class="flex gap-2">
-                    <button
-                      class="btn-icon"
-                      style="width: 28px; height: 28px"
-                      onclick="changeCalendarMonth(-1)"
-                      aria-label="Previous month"
-                    >
-                      &lsaquo;
-                    </button>
-                    <button
-                      class="btn-icon"
-                      style="width: 28px; height: 28px"
-                      onclick="changeCalendarMonth(1)"
-                      aria-label="Next month"
-                    >
-                      &rsaquo;
-                    </button>
-                  </div>
-                </div>
-                <div class="calendar-grid" id="mini-calendar-grid"></div>
-                <div class="calendar-schedule-section">
-                  <div class="calendar-schedule-heading">
-                    <strong>Published dates</strong>
-                    <span id="calendar-events-status" role="status" aria-live="polite"></span>
-                  </div>
-                  <div class="calendar-event-list" id="calendar-event-list"></div>
-                </div>
-                <div class="calendar-manager" id="calendar-manager" hidden>
-                  <h5>Manage schedule</h5>
-                  <form id="calendar-event-form" onsubmit="saveCalendarEvent(event)">
-                    <div class="calendar-manager-fields">
-                      <label>
-                        Date
-                        <input class="input-control" id="calendar-event-date" type="date" required>
-                      </label>
-                      <label>
-                        Event
-                        <input class="input-control" id="calendar-event-title" type="text" maxlength="120" placeholder="e.g. Uniform restock" required>
-                      </label>
-                      <label>
-                        Type
-                        <select class="input-control" id="calendar-event-type">
-                          <option value="restock">Inventory / Restock</option>
-                          <option value="arrival">New Batch Arrival</option>
-                          <option value="closure">Store Closed</option>
-                          <option value="other">Other</option>
-                        </select>
-                      </label>
-                    </div>
-                    <button class="btn btn-primary calendar-publish-button" id="calendar-event-submit" type="submit">Publish date</button>
-                  </form>
-                  <p class="calendar-manager-status" id="calendar-event-status" role="status" aria-live="polite"></p>
-                </div>
-              </div>
-
-              <!-- Proware Announcements -->
-              <div class="card announcements-widget">
-                <h4 class="filter-title" style="margin-bottom: 1rem">
-                  Proware Announcements
-                </h4>
-                <div class="announcement-list">
-                  <div class="announcement-item">
-                    <div class="announcement-meta">
-                      <span
-                        class="badge badge-gold"
-                        style="font-size: 0.6rem; padding: 2px 6px"
-                        >Restock</span
-                      >
-                      <span>STI Ortigas-Cainta</span>
-                    </div>
-                    <div class="announcement-title">
-                      Check Stock Before Visiting
-                    </div>
-                    <p class="announcement-desc">
-                      All uniform sizes are updated by Proware personnel. Verify
-                      availability online before lining up at the store.
-                    </p>
-                  </div>
-                  <div class="announcement-item">
-                    <div class="announcement-meta">
-                      <span
-                        class="badge badge-blue"
-                        style="font-size: 0.6rem; padding: 2px 6px"
-                        >Store Info</span
-                      >
-                      <span>Mon - Fri</span>
-                    </div>
-                    <div class="announcement-title">Walk-In Store Hours</div>
-                    <p class="announcement-desc">
-                      Proware counter is open 8:00 AM - 5:00 PM. Online payments
-                      and online reservations are not offered.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- PAGE 2: STOCK CHECKER -->
-        <section id="page-stock" class="page-view">
-          <div class="shop-layout">
-            <!-- Filters Sidebar -->
-            <aside class="shop-sidebar card">
-              <!-- Item Category Filter -->
-              <div class="filter-section">
-                <h4 class="filter-title">Item Type</h4>
-                <div class="category-list">
-                  <div
-                    class="category-btn active"
-                    onclick="filterByCategory('all', this)"
-                  >
-                    <span>All Proware Items</span>
-                    <span class="badge badge-blue" id="cat-cnt-all">0</span>
-                  </div>
-                  <div
-                    class="category-btn"
-                    onclick="filterByCategory('uniforms', this)"
-                  >
-                    <span>Uniforms</span>
-                    <span class="badge badge-blue" id="cat-cnt-uniforms"
-                      >0</span
-                    >
-                  </div>
-                  <div
-                    class="category-btn"
-                    onclick="filterByCategory('neckties', this)"
-                  >
-                    <span>Neckties</span>
-                    <span class="badge badge-blue" id="cat-cnt-neckties"
-                      >0</span
-                    >
-                  </div>
-                  <div
-                    class="category-btn"
-                    onclick="filterByCategory('pants', this)"
-                  >
-                    <span>Pants / Slacks</span>
-                    <span class="badge badge-blue" id="cat-cnt-pants">0</span>
-                  </div>
-                  <div
-                    class="category-btn"
-                    onclick="filterByCategory('shirts', this)"
-                  >
-                    <span>STI Shirts</span>
-                    <span class="badge badge-blue" id="cat-cnt-shirts">0</span>
-                  </div>
-                  <div
-                    class="category-btn"
-                    onclick="filterByCategory('pe-shirts', this)"
-                  >
-                    <span>P.E. Shirts</span>
-                    <span class="badge badge-blue" id="cat-cnt-pe-shirts"
-                      >0</span
-                    >
-                  </div>
-                  <div
-                    class="category-btn"
-                    onclick="filterByCategory('pe-pants', this)"
-                  >
-                    <span>P.E. Pants</span>
-                    <span class="badge badge-blue" id="cat-cnt-pe-pants"
-                      >0</span
-                    >
-                  </div>
-                </div>
-              </div>
-
-              <!-- Gender Filter -->
-              <div class="filter-section">
-                <h4 class="filter-title">Gender</h4>
-                <div class="gender-selector-grid">
-                  <button
-                    class="size-btn gender-btn active"
-                    onclick="filterByGender('all', this)"
-                  >
-                    All
-                  </button>
-                  <button
-                    class="size-btn gender-btn"
-                    onclick="filterByGender('Male', this)"
-                  >
-                    Male
-                  </button>
-                  <button
-                    class="size-btn gender-btn"
-                    onclick="filterByGender('Female', this)"
-                  >
-                    Female
-                  </button>
-                  <button
-                    class="size-btn gender-btn"
-                    onclick="filterByGender('Unisex', this)"
-                  >
-                    Unisex
-                  </button>
-                </div>
-              </div>
-
-              <!-- Size Filter -->
-              <div class="filter-section">
-                <h4 class="filter-title">Check Size Availability</h4>
-                <div class="size-selector-grid">
-                  <button
-                    class="size-btn size-filter-btn active"
-                    onclick="filterBySize('all', this)"
-                  >
-                    All
-                  </button>
-                  <button
-                    class="size-btn size-filter-btn"
-                    onclick="filterBySize('XS', this)"
-                  >
-                    XS
-                  </button>
-                  <button
-                    class="size-btn size-filter-btn"
-                    onclick="filterBySize('S', this)"
-                  >
-                    S
-                  </button>
-                  <button
-                    class="size-btn size-filter-btn"
-                    onclick="filterBySize('M', this)"
-                  >
-                    M
-                  </button>
-                  <button
-                    class="size-btn size-filter-btn"
-                    onclick="filterBySize('L', this)"
-                  >
-                    L
-                  </button>
-                  <button
-                    class="size-btn size-filter-btn"
-                    onclick="filterBySize('XL', this)"
-                  >
-                    XL
-                  </button>
-                  <button
-                    class="size-btn size-filter-btn"
-                    onclick="filterBySize('2XL', this)"
-                  >
-                    2XL
-                  </button>
-                  <button
-                    class="size-btn size-filter-btn"
-                    onclick="filterBySize('One Size', this)"
-                  >
-                    1SZ
-                  </button>
-                </div>
-              </div>
-
-              <!-- Stock Status Filter -->
-              <div class="filter-section">
-                <h4 class="filter-title">Availability Status</h4>
-                <select
-                  id="stock-status-filter"
-                  class="input-control"
-                  onchange="filterByStatus(this.value)"
-                >
-                  <option value="all">All Statuses</option>
-                  <option value="in-stock">In Stock Only</option>
-                  <option value="low-stock">Low Stock Only</option>
-                  <option value="out-of-stock">Out of Stock Only</option>
-                </select>
-              </div>
-
-              <button
-                class="btn btn-outline w-full"
-                style="margin-top: 1rem"
-                onclick="resetFilters()"
-              >
-                Reset Filters
-              </button>
-            </aside>
-
-            <!-- Stock Items Grid -->
-            <div>
-              <div class="section-header">
-                <h3>Proware Stock Availability</h3>
-                <span
-                  style="
-                    font-weight: 500;
-                    font-size: 0.9rem;
-                    color: var(--text-secondary);
-                  "
-                  id="stock-results-count"
-                  >Showing 0 items</span
-                >
-              </div>
-              <div
-                class="featured-grid"
-                id="stock-products-grid"
-                style="
-                  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
-                "
-              ></div>
-            </div>
-          </div>
-        </section>
-
-        <!-- PAGE 3: SIZE RECOMMENDER & SIZE GUIDE -->
-        <section id="page-size-guide" class="page-view" style="padding: 2rem 0">
-          <div class="section-header size-guide-header">
-            <h3>STI Proware Size Recommender</h3>
-            <span class="badge badge-blue">STI Ortigas-Cainta Fit Guide</span>
-          </div>
-
-          <div class="size-rec-layout">
-            <!-- Calculator Form -->
-            <div class="card">
-              <h4 class="filter-title" style="margin-bottom: 0.5rem">
-                Enter Your Measurements
-              </h4>
-              <p
-                style="
-                  font-size: 0.85rem;
-                  color: var(--text-secondary);
-                  margin-bottom: 1.5rem;
-                "
-              >
-                Get your recommended uniform or P.E. size and immediately check
-                whether it is currently in stock.
-              </p>
-
-              <form
-                id="size-rec-form"
-                onsubmit="
-                  event.preventDefault();
-                  calculateSizeRecommendation();
-                "
-              >
-                <div class="grid grid-2 gap-2" style="margin-bottom: 1rem">
-                  <div class="form-group" style="margin-bottom: 0">
-                    <label for="rec-height">Height (cm)</label>
-                    <input
-                      type="number"
-                      id="rec-height"
-                      class="input-control"
-                      min="130"
-                      max="210"
-                      value="168"
-                      required
-                    />
-                    <small
-                      style="color: var(--text-muted); font-size: 0.75rem"
-                      id="rec-height-ft"
-                      >Approx. 5'6"</small
-                    >
-                  </div>
-                  <div class="form-group" style="margin-bottom: 0">
-                    <label for="rec-weight">Weight (kg)</label>
-                    <input
-                      type="number"
-                      id="rec-weight"
-                      class="input-control"
-                      min="35"
-                      max="150"
-                      value="62"
-                      required
-                    />
-                    <small style="color: var(--text-muted); font-size: 0.75rem"
-                      >Used for chest/waist fit</small
-                    >
-                  </div>
-                </div>
-
-                <div class="grid grid-2 gap-2" style="margin-bottom: 1rem">
-                  <div class="form-group" style="margin-bottom: 0">
-                    <label for="rec-gender">Gender Fit</label>
-                    <select id="rec-gender" class="input-control">
-                      <option value="Male">Male</option>
-                      <option value="Female">Female</option>
-                      <option value="Unisex">Unisex (Shirts / P.E.)</option>
-                    </select>
-                  </div>
-                  <div class="form-group" style="margin-bottom: 0">
-                    <label for="rec-fit">Fit Preference</label>
-                    <select id="rec-fit" class="input-control">
-                      <option value="regular">Regular Fit (Standard)</option>
-                      <option value="loose">Loose / Relaxed Fit</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div class="form-group">
-                  <label for="rec-item">School Wear Item</label>
-                  <select id="rec-item" class="input-control">
-                    <option value="uniforms">
-                      Academic Polo / Blouse Uniform
-                    </option>
-                    <option value="pants">Academic Slacks / Skirt</option>
-                    <option value="shirts">STI Washday Shirt</option>
-                    <option value="pe-shirts">P.E. Dry-Fit Shirt</option>
-                    <option value="pe-pants">P.E. Jogger Pants</option>
-                  </select>
-                </div>
-
-                <button
-                  type="submit"
-                  class="btn btn-primary w-full"
-                  style="height: 46px"
-                >
-                  Calculate Recommended Size &amp; Check Stock
-                </button>
+        <div class="tally"><dl class="shell">
+          <div><dt>Pieces on hand</dt><dd id="tally-total">0</dd></div>
+          <div><dt>Sizes in stock</dt><dd id="tally-in">0</dd></div>
+          <div><dt>Sizes running low</dt><dd id="tally-low">0</dd></div>
+          <div><dt>Sizes sold out</dt><dd id="tally-out">0</dd></div>
+        </dl></div>
+        <div class="shell home-grid">
+          <section aria-labelledby="low-title">
+            <h2 id="low-title">Almost gone</h2>
+            <p class="muted">Sizes with 5 pieces or fewer.</p>
+            <ul class="low-list" id="low-list"></ul>
+          </section>
+          <section class="counter" aria-labelledby="calendar-title">
+            <div class="counter-now"><i id="counter-dot"></i><div><strong id="counter-state"></strong><span id="counter-detail"></span></div></div>
+            <div class="calendar-head"><h2 id="calendar-title" aria-live="polite"></h2><div><button class="tool plain" type="button" data-month="-1" aria-label="Previous month"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></button><button class="tool plain" type="button" data-month="1" aria-label="Next month"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button></div></div>
+            <div class="calendar" id="calendar"></div>
+            <p class="muted" id="events-status" role="status"></p>
+            <ul class="events" id="events"></ul>
+            <details class="event-editor" data-role="staff" hidden>
+              <summary>Add a date <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></summary>
+              <form id="event-form">
+                <div class="field"><label for="event-date">Date</label><input id="event-date" type="date" required></div>
+                <div class="field"><label for="event-title">What is happening</label><input id="event-title" maxlength="120" placeholder="Uniform restock" required></div>
+                <div class="field"><label for="event-type">Type</label><select id="event-type"><option value="restock">Restock</option><option value="arrival">New batch</option><option value="closure">Counter closed</option><option value="other">Other</option></select></div>
+                <p class="form-message" id="event-message" role="alert" hidden></p>
+                <button class="button primary wide" id="event-submit" type="submit">Publish date</button>
               </form>
-            </div>
-
-            <!-- Recommendation Output + Live Stock Match -->
-            <div class="card size-result-card" id="size-rec-result">
-              <!-- Populated by JS -->
-            </div>
-          </div>
-
-          <!-- Full Size Reference Chart -->
-          <div class="card" style="margin-top: 2rem">
-            <div class="section-header" style="margin-bottom: 1rem">
-              <h3 style="font-size: 1.25rem">
-                Standard STI Proware Size Chart
-              </h3>
-            </div>
-            <div class="table-responsive">
-              <table class="payments-table">
-                <thead>
-                  <tr>
-                    <th>Size</th>
-                    <th>Height Range</th>
-                    <th>Weight Range</th>
-                    <th>Chest (Tops)</th>
-                    <th>Waist (Pants/Skirt)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td><strong>XS</strong></td>
-                    <td>148 - 157 cm (4'10" - 5'2")</td>
-                    <td>40 - 49 kg</td>
-                    <td>34 - 36 in</td>
-                    <td>26 - 28 in</td>
-                  </tr>
-                  <tr>
-                    <td><strong>S</strong></td>
-                    <td>158 - 165 cm (5'2" - 5'5")</td>
-                    <td>50 - 58 kg</td>
-                    <td>36 - 38 in</td>
-                    <td>28 - 30 in</td>
-                  </tr>
-                  <tr>
-                    <td><strong>M</strong></td>
-                    <td>165 - 173 cm (5'5" - 5'8")</td>
-                    <td>59 - 68 kg</td>
-                    <td>38 - 40 in</td>
-                    <td>30 - 32 in</td>
-                  </tr>
-                  <tr>
-                    <td><strong>L</strong></td>
-                    <td>173 - 180 cm (5'8" - 5'11")</td>
-                    <td>69 - 80 kg</td>
-                    <td>40 - 42 in</td>
-                    <td>32 - 34 in</td>
-                  </tr>
-                  <tr>
-                    <td><strong>XL</strong></td>
-                    <td>180 - 186 cm (5'11" - 6'1")</td>
-                    <td>81 - 92 kg</td>
-                    <td>42 - 44 in</td>
-                    <td>34 - 36 in</td>
-                  </tr>
-                  <tr>
-                    <td><strong>2XL</strong></td>
-                    <td>186+ cm (6'1"+)</td>
-                    <td>93+ kg</td>
-                    <td>44 - 47 in</td>
-                    <td>36 - 39 in</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- PAGE 4: MANAGE STOCK (STAFF INVENTORY) -->
-        <section id="page-inventory" class="page-view" style="padding: 2rem 0">
-          <div class="section-header wrap gap-2">
-            <h3>Proware Stock Management</h3>
-            <div class="flex gap-2 wrap">
-              <select
-                id="report-period-select"
-                class="input-control"
-                style="width: auto; padding: 0.45rem 0.75rem"
-                onchange="renderInventoryManager()"
-              >
-                <option value="Daily">Daily Stock Report</option>
-                <option value="Weekly">Weekly Stock Report</option>
-                <option value="Monthly">Monthly Stock Report</option>
-              </select>
-              <button
-                class="btn btn-secondary"
-                style="padding: 0.5rem 1rem"
-                onclick="printStockReport()"
-              >
-                Print / Save Report
-              </button>
-            </div>
-          </div>
-
-          <!-- Staff Reminder Banner -->
-          <div
-            class="card staff-reminder-banner"
-            id="staff-reminder-box"
-            style="margin-bottom: 1.5rem"
-          >
-            <!-- Populated dynamically by JS -->
-          </div>
-
-          <!-- Summary Metrics -->
-          <div
-            class="grid grid-4 gap-2 inventory-kpi-grid"
-            style="margin-bottom: 1.5rem"
-            id="inventory-kpi-grid"
-          ></div>
-
-          <!-- Editable Stock Table -->
-          <div class="card">
-            <div
-              class="flex justify-between align-center wrap gap-2"
-              style="margin-bottom: 1rem"
-            >
-              <div>
-                <h4 class="filter-title" style="margin-bottom: 0.25rem">
-                  Update Size Quantities
-                </h4>
-                <p style="font-size: 0.85rem; color: var(--text-secondary)">
-                  Changes save automatically and update the Student Stock
-                  Checker in real time.
-                </p>
-              </div>
-              <button
-                class="btn btn-outline"
-                style="padding: 0.45rem 0.9rem; font-size: 0.85rem"
-                onclick="resetAllStockDefaults()"
-              >
-                Reset Demo Stock
-              </button>
-            </div>
-
-            <div
-              id="inventory-manager-list"
-              class="inventory-manager-list"
-            ></div>
-          </div>
-        </section>
-
-        <!-- PAGE 5: ADMIN ACCOUNT MANAGEMENT -->
-        <section id="page-accounts" class="page-view" style="padding: 2rem 0">
-          <div class="section-header admin-accounts-header">
-            <div>
-              <h3>Manage Accounts</h3>
-              <p class="admin-accounts-description">
-                Review registered users, assign access roles, or suspend and
-                restore accounts.
-              </p>
-            </div>
-            <button
-              type="button"
-              class="btn btn-outline"
-              onclick="loadAdminAccounts()"
-            >
-              Refresh
-            </button>
-          </div>
-          <div class="card admin-accounts-card">
-            <p class="admin-accounts-note">
-              New sign-ups start as students. Only an administrator can change
-              account access.
-            </p>
-            <p
-              id="admin-accounts-status"
-              class="admin-accounts-status"
-              role="status"
-              aria-live="polite"
-            ></p>
-            <div class="admin-accounts-table-wrap">
-              <table class="admin-accounts-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Account</th>
-                    <th scope="col">Name</th>
-                    <th scope="col">Student ID</th>
-                    <th scope="col">Role</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Action</th>
-                  </tr>
-                </thead>
-                <tbody id="admin-accounts-body" aria-busy="false"></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- PAGE 6: HELP & ABOUT STIPS -->
-        <section id="page-help" class="page-view help-view">
-          <div class="help-hero-banner">
-            <h2>STIPS Help &amp; Guidelines</h2>
-            <p
-              style="
-                max-width: 600px;
-                margin-bottom: 1.5rem;
-                color: rgba(255, 255, 255, 0.85);
-              "
-            >
-              STI Ortigas-Cainta Proware Stock Checker &amp; Size Recommendation
-              Guide
-            </p>
-            <div class="help-search">
-              <input
-                type="text"
-                id="faq-search-input"
-                placeholder="Search FAQs about uniform stock, sizes, or store hours..."
-                onkeyup="handleFAQSearch(this.value)"
-              />
-              <svg viewBox="0 0 24 24">
-                <path
-                  d="M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z"
-                />
-              </svg>
-            </div>
-          </div>
-
-          <div class="faq-container">
-            <div
-              class="section-header justify-center"
-              style="margin-bottom: 2rem"
-            >
-              <h3>Frequently Asked Questions</h3>
-            </div>
-            <div id="faq-accordion-list"></div>
-          </div>
-        </section>
-      </main>
-
-      <!-- Compact Footer -->
-      <footer>
-        <div
-          class="container"
-          style="padding-top: 1.25rem; padding-bottom: 1.25rem"
-        >
-          <div class="flex align-center justify-between wrap" style="gap: 1rem">
-            <div class="flex gap-4 wrap" style="font-size: 0.85rem">
-              <a
-                href="#"
-                onclick="
-                  switchPage('home');
-                  return false;
-                "
-                >Home</a
-              >
-              <a
-                href="#"
-                onclick="
-                  switchPage('stock');
-                  return false;
-                "
-                >Stock Checker</a
-              >
-              <a
-                href="#"
-                onclick="
-                  switchPage('size-guide');
-                  return false;
-                "
-                >Size Recommender</a
-              >
-              <a
-                href="#"
-                id="footer-inventory-link"
-                onclick="
-                  switchPage('inventory');
-                  return false;
-                "
-                >Manage Stock</a
-              >
-              <a
-                href="#"
-                id="footer-accounts-link"
-                onclick="
-                  switchPage('accounts');
-                  return false;
-                "
-                hidden
-                >Manage Accounts</a
-              >
-              <a
-                href="#"
-                onclick="
-                  switchPage('help');
-                  return false;
-                "
-                >Help</a
-              >
-            </div>
-            <span style="font-size: 0.78rem; color: rgba(255, 255, 255, 0.5)">
-              &copy; 2026 STIPS &bull; STI Ortigas-Cainta Proware Stock Checker
-            </span>
-          </div>
+            </details>
+          </section>
         </div>
-      </footer>
-    </div>
+        <section class="fit-band">
+          <div class="shell fit-inner">
+            <div><h2 class="big-title small"><span class="line"><span>Not sure</span></span> <span class="line"><span>what you wear?</span></span></h2>
+            <p>Your height and weight are enough for a first guess. You'll see right away if it's in stock.</p>
+            <a class="button dark" href="#/sizes">Find my size <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+            <ol class="fit-letters" aria-hidden="true"><li>XS</li><li>S</li><li>M</li><li>L</li><li>XL</li><li>2XL</li></ol>
+          </div>
+        </section>
+      </section>
 
-    <!-- PRODUCT STOCK & SIZE DETAILS MODAL -->
-    <div
-      class="modal-overlay"
-      id="product-details-modal"
-      onclick="handleModalBackdropClick(event, 'product-details-modal')"
-    >
-      <div class="modal-content">
-        <button
-          class="close-modal-btn"
-          onclick="closeProductModal()"
-          aria-label="Close modal"
-        >
-          &times;
-        </button>
-        <div class="product-popup-layout">
-          <!-- Left Image Preview -->
-          <div class="popup-img-side" id="popup-product-img"></div>
-
-          <!-- Right Product Stock Details -->
-          <div class="popup-info-side">
-            <div class="flex gap-2 align-center" style="margin-bottom: 0.35rem">
-              <span
-                class="product-cat"
-                id="popup-product-cat"
-                style="margin-bottom: 0"
-                >UNIFORMS</span
-              >
-              <span
-                class="badge badge-blue"
-                id="popup-product-gender"
-                style="font-size: 0.65rem"
-                >Male</span
-              >
-            </div>
-            <h2 class="popup-name" id="popup-product-name">
-              STI Academic Polo Uniform
-            </h2>
-
-            <div class="flex align-center gap-2" style="margin-bottom: 1rem">
-              <span class="badge badge-success" id="popup-product-stock"
-                >IN STOCK</span
-              >
-              <span
-                style="font-size: 0.85rem; color: var(--text-secondary)"
-                id="popup-product-stock-desc"
-                >Available for walk-in pickup</span
-              >
-            </div>
-
-            <p
-              style="
-                color: var(--text-secondary);
-                font-size: 0.9rem;
-                margin-bottom: 1.25rem;
-                line-height: 1.5;
-              "
-              id="popup-product-desc"
-            ></p>
-
-            <!-- Size Selection & Exact Quantity -->
-            <div style="margin-bottom: 1rem">
-              <div
-                class="flex justify-between"
-                style="
-                  font-weight: 700;
-                  font-size: 0.9rem;
-                  margin-bottom: 0.5rem;
-                "
-              >
-                <span>Check Stock by Size:</span>
-                <span
-                  id="popup-selected-size-stock"
-                  style="color: var(--sti-blue)"
-                  >M &bull; 18 pcs</span
-                >
-              </div>
-              <div class="flex gap-2 wrap" id="popup-size-options"></div>
-            </div>
-
-            <!-- Height to Size Reference Table -->
-            <div class="size-guide-box">
-              <div class="size-guide-title">
-                Quick Size Recommendation Reference
-              </div>
-              <table class="size-guide-table">
-                <thead>
-                  <tr>
-                    <th>Height Range</th>
-                    <th>Body Type</th>
-                    <th>Suggested Size</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td>5'0" - 5'4" (152 - 163 cm)</td>
-                    <td>Slim to Regular</td>
-                    <td><strong>XS / S</strong></td>
-                  </tr>
-                  <tr>
-                    <td>5'5" - 5'8" (165 - 173 cm)</td>
-                    <td>Regular</td>
-                    <td><strong>M</strong></td>
-                  </tr>
-                  <tr>
-                    <td>5'9"+ (175 cm and above)</td>
-                    <td>Athletic to Broad</td>
-                    <td><strong>L / XL / 2XL</strong></td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <!-- Non-transactional Actions: Save to Watchlist or Open Size Recommender -->
-            <div class="flex gap-2 align-center" style="margin-top: auto">
-              <button
-                class="btn btn-primary"
-                style="flex: 1; height: 46px"
-                onclick="
-                  closeProductModal();
-                  switchPage('size-guide');
-                "
-              >
-                Find My Exact Size
-              </button>
-              <button
-                class="btn btn-outline btn-icon"
-                id="popup-saved-heart"
-                title="Save item"
-                onclick="togglePopupSavedItem()"
-                style="
-                  width: 46px;
-                  height: 46px;
-                  border-radius: var(--radius-md);
-                "
-              >
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                >
-                  <path
-                    d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"
-                  ></path>
-                </svg>
-              </button>
+      <!-- Stock -->
+      <section class="page" id="page-stock" data-title="Stock" hidden>
+        <div class="shell">
+          <div class="page-head"><div><h1>Stock</h1><p class="muted" id="stock-updated"></p></div><p class="result-count" id="result-count" role="status"></p></div>
+          <div class="filters">
+            <div class="chips" id="filter-category" role="group" aria-label="Item type"></div>
+            <div class="filter-row">
+              <div class="filter"><span id="size-label">My size</span><div class="segmented compact" id="filter-size" role="group" aria-labelledby="size-label"></div></div>
+              <div class="filter"><label for="filter-gender">Fit</label><select id="filter-gender"><option value="all">All fits</option><option>Male</option><option>Female</option><option>Unisex</option></select></div>
+              <div class="filter"><label for="filter-status">Availability</label><select id="filter-status"><option value="all">Any</option><option value="in">Available</option><option value="low">Running low</option><option value="out">Sold out</option></select></div>
+              <button class="text-button" id="filter-reset" type="button" hidden>Clear filters</button>
             </div>
           </div>
+          <div class="grid" id="stock-grid"></div>
+          <div class="empty" id="stock-empty" hidden><h2>Nothing matches</h2><p>Try another size or item type.</p><button class="button primary" type="button" data-reset>Clear filters</button></div>
         </div>
-      </div>
+      </section>
+
+      <!-- Size finder -->
+      <section class="page" id="page-sizes" data-title="Size finder" hidden>
+        <div class="shell">
+          <div class="page-head"><div><h1>Size finder</h1><p class="muted">A first guess from the Proware size chart. Try it on at the counter if you're between sizes.</p></div></div>
+          <div class="finder">
+            <form class="finder-form" id="finder">
+              <div class="measure"><label for="height">Height</label><output id="height-feet" for="height"></output><span class="unit"><input id="height-number" type="number" inputmode="numeric" min="130" max="210" value="168" aria-label="Height in centimeters">cm</span><input id="height" type="range" min="130" max="210" value="168"></div>
+              <div class="measure"><label for="weight">Weight</label><output id="weight-pounds" for="weight"></output><span class="unit"><input id="weight-number" type="number" inputmode="numeric" min="35" max="150" value="62" aria-label="Weight in kilograms">kg</span><input id="weight" type="range" min="35" max="150" value="62"></div>
+              <fieldset><legend>Item</legend><div class="choices" id="finder-item"></div></fieldset>
+              <fieldset><legend>Sizing</legend><div class="segmented" id="finder-gender"><label><input type="radio" name="gender" value="Male" checked><span>Male</span></label><label><input type="radio" name="gender" value="Female"><span>Female</span></label></div></fieldset>
+              <fieldset><legend>Fit</legend><div class="segmented" id="finder-fit"><label><input type="radio" name="fit" value="regular" checked><span>Regular</span></label><label><input type="radio" name="fit" value="loose"><span>Relaxed</span></label></div></fieldset>
+            </form>
+            <div class="finder-result">
+              <div class="mirror"><div class="mirror-garment" id="mirror" aria-hidden="true"></div><p class="mirror-size" id="mirror-size" aria-hidden="true"></p></div>
+              <ol class="size-track" id="size-track" aria-hidden="true"></ol>
+              <div class="finder-words"><h2 id="finder-heading" role="status"></h2><p id="finder-reason"></p></div>
+              <ul class="matches" id="finder-matches"></ul>
+            </div>
+          </div>
+          <section class="chart" aria-labelledby="chart-title"><h2 id="chart-title">Size chart</h2><div class="table-wrap" tabindex="0" role="region" aria-labelledby="chart-title"><table id="chart"></table></div></section>
+        </div>
+      </section>
+
+      <!-- Manage stock -->
+      <section class="page" id="page-manage" data-title="Manage stock" hidden>
+        <div class="shell">
+          <div class="page-head"><div><h1>Manage stock</h1><p class="muted" id="save-state" role="status"></p></div>
+            <div class="row"><button class="button secondary" id="export-csv" type="button"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Download CSV</button><button class="button primary" id="print-report" type="button"><svg class="icon" aria-hidden="true"><use href="#i-print"/></svg>Print report</button></div></div>
+          <dl class="kpis"><div><dt>Items</dt><dd id="kpi-items">0</dd></div><div><dt>Pieces on hand</dt><dd id="kpi-total">0</dd></div><div><dt>Running low</dt><dd id="kpi-low">0</dd></div><div><dt>Sold out</dt><dd id="kpi-out">0</dd></div></dl>
+          <div class="manage-bar"><div class="segmented" id="manage-filter" role="group" aria-label="Show"><button type="button" data-show="all" aria-pressed="true">All items</button><button type="button" data-show="attention" aria-pressed="false">Needs restock</button></div>
+            <label class="report-period">Report title <select id="report-period"><option>Daily</option><option>Weekly</option><option>Monthly</option></select></label>
+            <button class="text-button" id="reset-sample" type="button" hidden>Reset sample counts</button></div>
+          <ul class="manage-list" id="manage-list"></ul>
+          <p class="empty" id="manage-empty" hidden>Every size has more than 5 pieces. Nothing to restock.</p>
+        </div>
+      </section>
+
+      <!-- Accounts -->
+      <section class="page" id="page-accounts" data-title="Accounts" hidden>
+        <div class="shell">
+          <div class="page-head"><div><h1>Accounts</h1><p class="muted">New sign-ups start as students. Only administrators can change access.</p></div><button class="button secondary" id="accounts-refresh" type="button"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>Refresh</button></div>
+          <div class="accounts-bar"><div class="field"><label for="accounts-search">Find an account</label><input id="accounts-search" type="search" placeholder="Name, email or student ID"></div><p class="muted" id="accounts-status" role="status"></p></div>
+          <ul class="accounts" id="accounts"></ul>
+        </div>
+      </section>
+
+      <!-- Help -->
+      <section class="page" id="page-help" data-title="Help" hidden>
+        <div class="shell help">
+          <div class="help-head"><h1>Help</h1><p class="muted">Everything is bought in person at the Proware counter, Monday to Friday, 8:00 AM to 5:00 PM.</p>
+          <div class="field"><label for="faq-search">Search questions</label><input id="faq-search" type="search" placeholder="Hours, payment, sizes"></div></div>
+          <div><div class="faqs" id="faqs"></div><p class="empty" id="faq-empty" hidden>No question matches that. Ask at the Proware counter.</p></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer"><div class="shell"><span>© 2026 STIPS</span><span>STI Ortigas-Cainta Proware stock checker</span></div></footer>
+    <nav class="tabbar" aria-label="Main, mobile"><ul><li><a href="#/home" data-route="home"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg><span>Home</span></a></li><li><a href="#/stock" data-route="stock"><svg class="icon" aria-hidden="true"><use href="#i-stock"/></svg><span>Stock</span></a></li><li><a href="#/sizes" data-route="sizes"><svg class="icon" aria-hidden="true"><use href="#i-sizes"/></svg><span>Sizes</span></a></li><li data-role="staff" hidden><a href="#/manage" data-route="manage"><svg class="icon" aria-hidden="true"><use href="#i-manage"/></svg><span>Manage</span></a></li><li data-role="admin" hidden><a href="#/accounts" data-route="accounts"><svg class="icon" aria-hidden="true"><use href="#i-accounts"/></svg><span>Accounts</span></a></li><li><a href="#/help" data-route="help"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg><span>Help</span></a></li></ul></nav>
+  </div>
+
+  <dialog class="product" id="product" aria-labelledby="product-name">
+    <button class="tool plain product-close" type="button" data-close aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    <div class="product-stage" id="product-stage"></div>
+    <div class="product-body">
+      <p class="product-kind" id="product-kind"></p>
+      <h2 id="product-name"></h2>
+      <p class="muted" id="product-desc"></p>
+      <div class="size-picker" id="product-sizes" role="group" aria-label="Choose a size"></div>
+      <div class="availability" id="product-availability" role="status"></div>
+      <div class="row"><button class="button primary" id="product-find" type="button">Find my size</button><button class="button secondary" id="product-save" type="button" aria-pressed="false"></button></div>
     </div>
+  </dialog>
 
-    <!-- Floating Toast Notifications -->
-    <div class="toast-container" id="toast-holder" role="region" aria-label="Status notifications"></div>
+  <dialog class="confirm" id="confirm" aria-labelledby="confirm-title"><form method="dialog"><h2 id="confirm-title"></h2><p class="muted" id="confirm-text"></p><div class="row"><button class="button secondary" value="no">Cancel</button><button class="button danger" id="confirm-yes" value="yes"></button></div></form></dialog>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="supabase-config.js"></script>
-    <script src="app.js"></script>
-  </body>
+  <div class="toasts" id="toasts" popover="manual" role="region" aria-label="Messages"></div>
+  <section class="report" id="report" aria-hidden="true"></section>
+</body>
 </html>
