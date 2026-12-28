@@ -1,0 +1,17 @@
+# Local configuration and secrets — never commit this file
+/config.php
+
+# Environment files
+.env
+.env.*
+
+# Logs and temporary files
+*.log
+error_log
+*.tmp
+
+# Editor / OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

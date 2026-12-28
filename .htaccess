@@ -1,0 +1,7 @@
+# Deny direct web access to configuration, database exports, and setup notes.
+<FilesMatch "^(config\.php|config\.example\.php|database\.sql|README.*|.*\.zip)$">
+    Require all denied
+</FilesMatch>
+
+# Prevent directory listings.
+Options -Indexes

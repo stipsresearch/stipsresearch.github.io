@@ -1,480 +1,644 @@
-// STIPS application logic
+// STIPS (STI Proware Stock) - Stock Checker & Size Recommendation App
 
-// --- PRODUCT DATABASE ---
-const PRODUCTS_DB = [
+// Default Proware inventory items for STI Ortigas-Cainta
+// Put your .png image files in the same folder as index.html using the filenames below
+const DEFAULT_PRODUCTS = [
     {
-        id: "prod-polo",
-        name: "STIWS Polo Uniform",
+        id: "prod-polo-male",
+        name: "STI Academic Polo Uniform (Male)",
         category: "uniforms",
-        price: 670.00,
-        desc: "Official premium STIWS button-up polo uniform. Made with highly breathable, durable cotton-blend fabric. Features detailed gold collar embroidery and the official STIWS emblem patch stitched securely on the left pocket.",
-        stock: 85,
-        sizes: ["S", "M", "L"],
-        rating: 4.8,
-        image: "poloproduct.jpg",
-        // High fidelity custom SVGs
-        svg: `<svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect width="200" height="200" rx="16" fill="#F1F5F9"/>
-            <!-- Torso -->
-            <path d="M55 60 L145 60 L150 170 C150 175, 140 180, 100 180 C60 180, 50 175, 50 170 Z" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
-            <!-- Sleeves -->
-            <path d="M55 60 L25 80 L35 110 L50 95" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
-            <path d="M145 60 L175 80 L165 110 L150 95" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
-            <!-- Sleeve Cuffs (Blue & Gold) -->
-            <path d="M25 80 L35 110" stroke="#0A397B" stroke-width="3"/>
-            <path d="M28 83 L38 113" stroke="#FFD100" stroke-width="1.5"/>
-            <path d="M175 80 L165 110" stroke="#0A397B" stroke-width="3"/>
-            <path d="M172 83 L162 113" stroke="#FFD100" stroke-width="1.5"/>
-            <!-- Placket (Buttons Center) -->
-            <rect x="95" y="80" width="10" height="100" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
-            <circle cx="100" cy="95" r="3" fill="#E2E8F0"/>
-            <circle cx="100" cy="120" r="3" fill="#E2E8F0"/>
-            <circle cx="100" cy="145" r="3" fill="#E2E8F0"/>
-            <!-- Pocket with Stitched Logo Badge -->
-            <path d="M115 95 H135 V115 L125 122 L115 115 Z" fill="#FFFFFF" stroke="#0A397B" stroke-width="1"/>
-            <circle cx="125" cy="107" r="4" fill="#0A397B"/>
-            <circle cx="125" cy="107" r="2.5" fill="#FFD100"/>
-            <!-- Collar Stripes (STI Blue and Yellow) -->
-            <path d="M55 60 L80 80 L100 65 L120 80 L145 60" stroke="#0A397B" stroke-width="4" stroke-linecap="round" fill="none"/>
-            <path d="M57 58 L82 78 L100 63 L118 78 L143 58" stroke="#FFD100" stroke-width="1.5" stroke-linecap="round" fill="none"/>
-            <!-- Collar Flaps -->
-            <path d="M55 60 L85 85 L100 70 Z" fill="#FFFFFF" stroke="#0A397B" stroke-width="1.5"/>
-            <path d="M145 60 L115 85 L100 70 Z" fill="#FFFFFF" stroke="#0A397B" stroke-width="1.5"/>
-        </svg>`
+        gender: "Male",
+        desc: "Official STI male button-up polo uniform with breathable cotton-blend fabric and embroidered collar accent.",
+        sizes: { XS: 8, S: 22, M: 16, L: 12, XL: 4, "2XL": 2 },
+        image: "school-top-uniform.png"
     },
     {
-        id: "prod-pe",
-        name: "STI PE Shirt & Jogger Set",
+        id: "prod-blouse-female",
+        name: "STI Academic Blouse Uniform (Female)",
         category: "uniforms",
-        price: 850.00,
-        desc: "Official physical education athletic uniform. Made from premium lightweight dry-fit jersey fabric with contrasting side stripes. Enforces maximum durability during sporting activities and comes complete with comfortable drawstring joggers.",
-        stock: 12,
-        sizes: ["S", "M", "L"],
-        rating: 4.6,
-        image: "peproduct.jpg",
-        svg: `<svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect width="200" height="200" rx="16" fill="#F1F5F9"/>
-            <!-- PE Shirt Torso -->
-            <path d="M60 50 L140 50 L145 115 H55 Z" fill="#FFD100" stroke="#E2E8F0" stroke-width="1.5"/>
-            <!-- Sleeves -->
-            <path d="M60 50 L35 68 L48 90 L55 82" fill="#FFD100" stroke="#E2E8F0" stroke-width="1.5"/>
-            <path d="M140 50 L165 68 L152 90 L145 82" fill="#FFD100" stroke="#E2E8F0" stroke-width="1.5"/>
-            <!-- Sleeve Stripes (STI Blue) -->
-            <path d="M35 68 L48 90" stroke="#0A397B" stroke-width="4.5"/>
-            <path d="M165 68 L152 90" stroke="#0A397B" stroke-width="4.5"/>
-            <!-- Front V-Neck Accent and STI Text logo -->
-            <path d="M80 50 L100 68 L120 50" stroke="#0A397B" stroke-width="4" fill="none"/>
-            <rect x="85" y="78" width="30" height="12" rx="3" fill="#0A397B"/>
-            <text x="100" y="87" fill="#FFFFFF" font-family="'Outfit', sans-serif" font-weight="900" font-size="8" text-anchor="middle">PE</text>
-            <!-- Drawstring Joggers Pants below -->
-            <path d="M70 125 H130 L135 180 H118 L113 145 L100 145 L95 145 L87 180 H70 Z" fill="#0A397B" stroke="#E2E8F0" stroke-width="1"/>
-            <!-- Pants Side Stripes (Yellow) -->
-            <path d="M72 125 L72 180" stroke="#FFD100" stroke-width="2.5"/>
-            <path d="M128 125 L128 180" stroke="#FFD100" stroke-width="2.5"/>
-            <!-- Drawstring -->
-            <circle cx="100" cy="129" r="2.5" fill="#FFD100"/>
-            <path d="M98 129 L95 137 M102 129 L105 137" stroke="#FFD100" stroke-width="1.5"/>
-        </svg>`
+        gender: "Female",
+        desc: "Official STI female academic blouse uniform tailored for daily campus wear with yellow trim collar.",
+        sizes: { XS: 10, S: 19, M: 14, L: 3, XL: 0, "2XL": 2 },
+        image: "school-blouse-uniform.png"
     },
     {
-        id: "prod-jacket",
-        name: "STI Premium Hoodie Jacket",
-        category: "jackets",
-        price: 1200.00,
-        desc: "Exquisite, ultra-warm campus lifestyle collegiate hoodie jacket. Features thick STI blue fleeced knit cotton, deep dual pockets, an adjustable hood with rich gold drawstrings, and prominent premium varsity-style STI chest letters.",
-        stock: 42,
-        sizes: ["S", "M", "L"],
-        rating: 4.9,
-        image: "hoodieproduct.jpg",
-        svg: `<svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect width="200" height="200" rx="16" fill="#F1F5F9"/>
-            <!-- Sleeves -->
-            <path d="M50 65 L20 120 L30 160 L50 140" fill="#0A397B" stroke="#051C3E" stroke-width="1.5"/>
-            <path d="M150 65 L180 120 L170 160 L150 140" fill="#0A397B" stroke="#051C3E" stroke-width="1.5"/>
-            <!-- Sleeve Yellow Cuffs -->
-            <rect x="20" y="153" width="10" height="8" transform="rotate(15 20 153)" fill="#FFD100"/>
-            <rect x="170" y="153" width="10" height="8" transform="rotate(-15 170 153)" fill="#FFD100"/>
-            <!-- Jacket Torso -->
-            <path d="M50 65 H150 V160 C150 165, 140 170, 100 170 C60 170, 50 165, 50 160 Z" fill="#0A397B" stroke="#051C3E" stroke-width="1.5"/>
-            <!-- Zipper (Gold Center Line) -->
-            <line x1="100" y1="85" x2="100" y2="168" stroke="#FFD100" stroke-width="2.5" stroke-dasharray="1.5 1"/>
-            <!-- Varsity Logo (STI in bold yellow) -->
-            <rect x="70" y="98" width="60" height="24" rx="4" fill="rgba(255, 209, 0, 0.1)"/>
-            <text x="100" y="116" fill="#FFD100" font-family="'Outfit', sans-serif" font-weight="900" font-size="16" text-anchor="middle" letter-spacing="1">STI</text>
-            <!-- Dual pockets -->
-            <path d="M60 140 H85 V162 H60 Z" fill="#051C3E"/>
-            <path d="M140 140 H115 V162 H140 Z" fill="#051C3E"/>
-            <!-- Hood (Draped on shoulders) -->
-            <path d="M60 65 C60 40, 140 40, 140 65 Z" fill="#0A397B" stroke="#051C3E" stroke-width="1.5"/>
-            <path d="M75 65 C75 50, 125 50, 125 65" fill="#051C3E"/>
-            <!-- Drawstrings (Gold rope lines) -->
-            <path d="M85 65 L80 92 M115 65 L120 92" stroke="#FFD100" stroke-width="2" stroke-linecap="round"/>
-            <circle cx="80" cy="93" r="2" fill="#FBB03B"/>
-            <circle cx="120" cy="93" r="2" fill="#FBB03B"/>
-        </svg>`
+        id: "prod-necktie",
+        name: "STI Official Necktie",
+        category: "neckties",
+        gender: "Unisex",
+        desc: "Official navy blue and gold striped STI academic necktie worn with the daily college uniform.",
+        sizes: { "One Size": 28 },
+        image: "school-necktie.png"
     },
     {
-        id: "prod-bag",
-        name: "STI Tech Backpack",
-        category: "accessories",
-        price: 950.00,
-        desc: "Sleek heavy-duty water-resistant tech backpack engineered for the modern student. Features protective compartment padded sleeves (fits up to 15.6 inch laptops), robust gold buckles, chest straps, and integrated reflective safety lines.",
-        stock: 0,
-        sizes: ["L"],
-        rating: 4.7,
-        image: "bagproduct.jpg",
-        svg: `<svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect width="200" height="200" rx="16" fill="#F1F5F9"/>
-            <!-- Main Backpack Body -->
-            <path d="M60 50 C60 40, 140 40, 140 50 L145 165 C145 172, 138 178, 130 178 H70 C62 178, 55 172, 55 165 Z" fill="#1F2937" stroke="#111827" stroke-width="2"/>
-            <!-- Top Handle -->
-            <path d="M80 40 C80 30, 120 30, 120 40" stroke="#1F2937" stroke-width="4.5" fill="none"/>
-            <!-- Outer Pocket (Blue) -->
-            <path d="M65 105 H135 V165 C135 170, 130 174, 125 174 H75 C70 174, 65 170, 65 165 Z" fill="#0A397B" stroke="#051C3E" stroke-width="1.5"/>
-            <!-- Pocket Zipper Line (Gold) -->
-            <path d="M65 118 H135" stroke="#FFD100" stroke-width="2.5"/>
-            <!-- Reflective Accent Strips -->
-            <path d="M75 135 H125" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity="0.3"/>
-            <!-- STI Branding Emblem -->
-            <circle cx="100" cy="78" r="14" fill="#FFD100"/>
-            <text x="100" y="83" fill="#0A397B" font-family="'Outfit', sans-serif" font-weight="900" font-size="9" text-anchor="middle">STI</text>
-            <!-- Side Mesh Pockets -->
-            <path d="M55 110 C50 110, 48 135, 55 140 Z" fill="#111827"/>
-            <path d="M145 110 C150 110, 152 135, 145 140 Z" fill="#111827"/>
-            <!-- Buckles (Gold Accent blocks) -->
-            <rect x="70" y="160" width="8" height="5" rx="1.5" fill="#FFD100"/>
-            <rect x="122" y="160" width="8" height="5" rx="1.5" fill="#FFD100"/>
-        </svg>`
+        id: "prod-pants-male",
+        name: "STI Academic Slacks / Pants (Male)",
+        category: "pants",
+        gender: "Male",
+        desc: "Official dark charcoal-navy tailored academic slacks for male students.",
+        sizes: { XS: 4, S: 14, M: 9, L: 3, XL: 0, "2XL": 5 },
+        image: "school-pants-male.png"
     },
     {
-        id: "prod-lanyard",
-        name: "STI Lanyard & Card Case",
-        category: "accessories",
-        price: 120.00,
-        desc: "Woven high-density double-sided polyester ribbon lanyard straps. Emblazoned with striking yellow and blue team lines. Comes complete with a sturdy chrome metal quick-release clasp hook and a premium clear frosted acrylic plastic ID card case.",
-        stock: 150,
-        sizes: ["S"],
-        rating: 4.5,
-        image: "lanyardproduct.jpg",
-        svg: `<svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect width="200" height="200" rx="16" fill="#F1F5F9"/>
-            <!-- Lanyard Strap Loop (Blue and Gold Woven Ribbon) -->
-            <path d="M60 20 C60 100, 100 120, 100 125" stroke="#0A397B" stroke-width="6.5" fill="none" stroke-linecap="round"/>
-            <path d="M140 20 C140 100, 100 120, 100 125" stroke="#0A397B" stroke-width="6.5" fill="none" stroke-linecap="round"/>
-            <!-- Strap inner Gold Stripe -->
-            <path d="M60 20 C60 100, 100 120, 100 125" stroke="#FFD100" stroke-width="2" fill="none" stroke-linecap="round"/>
-            <path d="M140 20 C140 100, 100 120, 100 125" stroke="#FFD100" stroke-width="2" fill="none" stroke-linecap="round"/>
-            <!-- Clasp Key Hook (Chrome metal) -->
-            <circle cx="100" cy="128" r="4.5" fill="#94A3B8" stroke="#475569" stroke-width="1.5"/>
-            <rect x="97" y="132" width="6" height="12" fill="#E2E8F0" stroke="#475569" stroke-width="1.5"/>
-            <!-- ID Card Holder Frame -->
-            <rect x="75" y="144" width="50" height="42" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
-            <!-- ID Card Inner Details -->
-            <rect x="80" y="152" width="10" height="10" rx="1" fill="#0A397B"/>
-            <rect x="94" y="152" width="24" height="2.5" fill="#475569"/>
-            <rect x="94" y="157" width="16" height="2.5" fill="#94A3B8"/>
-            <rect x="80" y="172" width="40" height="4" fill="#FFD100"/>
-            <text x="100" y="181" fill="#0A397B" font-family="'Outfit', sans-serif" font-weight="900" font-size="5" text-anchor="middle">STI</text>
-        </svg>`
+        id: "prod-pants-female",
+        name: "STI Academic Slacks / Skirt (Female)",
+        category: "pants",
+        gender: "Female",
+        desc: "Official dark navy academic slacks and pleated skirt option for female students.",
+        sizes: { XS: 6, S: 15, M: 11, L: 2, XL: 4, "2XL": 2 },
+        image: "school-pants-female.png"
     },
     {
-        id: "prod-cap",
-        name: "STI Collegiate Sports Cap",
-        category: "accessories",
-        price: 350.00,
-        desc: "Structured, durable 6-panel athletic navy blue baseball cap. Features premium golden yellow ventilation eyelet stitching, a fully adjustable brass-buckle metal backstrap, and a stunning 3D-raised embroidered college logo.",
-        stock: 3,
-        sizes: ["M"],
-        rating: 4.4,
-        image: "capproduct.jpg",
-        svg: `<svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect width="200" height="200" rx="16" fill="#F1F5F9"/>
-            <!-- Cap Dome -->
-            <path d="M50 115 C50 50, 150 50, 150 115 Z" fill="#0A397B" stroke="#051C3E" stroke-width="1.5"/>
-            <!-- Crown Button -->
-            <circle cx="100" cy="50" r="4.5" fill="#FFD100" stroke="#D1A700" stroke-width="1"/>
-            <!-- Ventilation Eyelets -->
-            <circle cx="78" cy="74" r="2.5" fill="none" stroke="#FFD100" stroke-width="1.5"/>
-            <circle cx="122" cy="74" r="2.5" fill="none" stroke="#FFD100" stroke-width="1.5"/>
-            <!-- Seam Lines -->
-            <path d="M100 50 Q100 80 100 115" stroke="#051C3E" stroke-width="1.2" stroke-dasharray="1.5 1"/>
-            <path d="M100 50 Q75 75 50 115" stroke="#051C3E" stroke-width="1.2" stroke-dasharray="1.5 1"/>
-            <path d="M100 50 Q125 75 150 115" stroke="#051C3E" stroke-width="1.2" stroke-dasharray="1.5 1"/>
-            <!-- 3D STI Emblem embroidery -->
-            <rect x="80" y="80" width="40" height="18" rx="3" fill="#FFD100"/>
-            <text x="100" y="93" fill="#0A397B" font-family="'Outfit', sans-serif" font-weight="900" font-size="12" text-anchor="middle" letter-spacing="0.5">STI</text>
-            <!-- Cap Visor / Bill (Slightly curved) -->
-            <path d="M148 112 C168 116, 185 130, 172 138 C155 148, 110 135, 100 135 C90 135, 45 148, 28 138 C15 130, 32 116, 52 112" fill="#051C3E" stroke="#031127" stroke-width="1"/>
-        </svg>`
+        id: "prod-sti-shirt",
+        name: "STI Official Washday Shirt",
+        category: "shirts",
+        gender: "Unisex",
+        desc: "Official STI blue cotton washday t-shirt with yellow front crest print.",
+        sizes: { XS: 12, S: 25, M: 20, L: 14, XL: 7, "2XL": 3 },
+        image: "school-shirt.png"
+    },
+    {
+        id: "prod-pe-shirt",
+        name: "STI P.E. Dry-Fit Shirt",
+        category: "pe-shirts",
+        gender: "Unisex",
+        desc: "Official physical education athletic jersey shirt in STI gold with navy side accents.",
+        sizes: { XS: 5, S: 18, M: 3, L: 0, XL: 7, "2XL": 2 },
+        image: "schoolpe.png"
+    },
+    {
+        id: "prod-pe-pants",
+        name: "STI P.E. Jogger Pants",
+        category: "pe-pants",
+        gender: "Unisex",
+        desc: "Official navy blue P.E. drawstring jogger pants with bright yellow side stripes.",
+        sizes: { XS: 4, S: 12, M: 15, L: 5, XL: 0, "2XL": 0 },
+        image: "schoolpe-pants.png"
     }
 ];
 
-// --- MOCK FAQS DATABASE ---
+// Frequently asked questions for STI Ortigas-Cainta Proware
 const FAQS_DB = [
     {
-        q: "What are the designated days for wearing the STIWS uniform?",
-        a: "The official STIWS button-up polo uniform (Academic Uniform) must be worn on Mondays, Tuesdays, Thursdays, and Fridays. The PE Shirt & Jogger Set is designated strictly for PE class days or Wednesdays (civilian athletic dress days) depending on individual campus bylaws."
+        q: "Does STIPS support online payments or online ordering?",
+        a: "No. STIPS is strictly a stock checker and size recommendation system for STI Ortigas-Cainta Proware. All purchases are handled directly at the campus Proware counter."
     },
     {
-        q: "Where do I claim my ordered merchandise items?",
-        a: "All online orders placed through this portal are processed and sent to the campus bookstore panel located on the ground floor of the Academic Annex Building. Please present your digital order ticket (Order ID) along with your valid Student ID Card for claiming."
+        q: "How do I know if my size is available before going to the Proware Shop?",
+        a: "Go to the Stock Checker tab and filter by item type, gender, and your size (or use the Size Recommender tab to find your size first). Each size pill shows the exact remaining count."
     },
     {
-        q: "Can I pay for my merchandise using my outstanding tuition balance?",
-        a: "No. Settle amounts for uniforms, jackets, or accessories are separate charges and cannot be charged directly to your academic ledger. Merchandise must be paid at checkout via our digital gateways or siphoned in cash at the cashier desk."
+        q: "How does the Size Recommender work?",
+        a: "Enter your height (cm), weight (kg), gender fit, and fit preference. The system calculates your suggested size (XS to 2XL) and immediately checks whether that size is in stock."
     },
     {
-        q: "What is the return/exchange policy for incorrect merchandise sizes?",
-        a: "Uniform sizes can be exchanged at the Bookstore Panel within 7 calendar days after claiming, provided the labels are intact and the uniform is unwashed, unworn, and shows no physical damage. We encourage referring to our sizing recommendation height tables before placing orders."
+        q: "How do Proware staff update stock counts?",
+        a: "Sign in with a Proware Staff account, then open the Manage Stock tab to adjust size quantities and print stock reports."
     },
     {
-        q: "How does tuition online payment register in the portal database?",
-        a: "Tuition assessments paid online (via GCash, Maya, or Debit Cards) process in real-time. The ledger deducts the settled payment amount instantly, reflecting your updated 'Paid to Date' and 'Current Balance Due' immediately in your portal screens."
+        q: "When is the STI Ortigas-Cainta Proware Shop open?",
+        a: "The Proware counter operates Monday to Friday from 8:00 AM to 5:00 PM. Please verify stock availability in STIPS before lining up."
     }
 ];
 
-// --- STATE MANAGEMENT ---
+const LOW_STOCK_THRESHOLD = 5;
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+// Main app state
+let PRODUCTS_DB = cloneProducts(DEFAULT_PRODUCTS);
+
 let AppState = {
     currentUser: {
-        name: "Ralphcj Paulino",
-        id: "02000300183",
-        section: "BSCS-401A",
-        email: "ralphcj.paulino@student.sti.edu.ph",
-        tuition: {
-            totalAssessment: 26500.00,
-            paidToDate: 8000.00,
-            currentBalance: 18500.00,
-            dueDate: "June 15, 2026",
-            // Seed transaction histories
-            transactions: [
-                { date: "May 02, 2026", desc: "Downpayment (Enrollment)", amount: 5000.00, status: "Paid" },
-                { date: "May 15, 2026", desc: "First Installment Payment", amount: 3000.00, status: "Paid" }
-            ],
-            // Track payment days (e.g. 2nd, 15th)
-            paidDates: [2, 15]
-        }
+        role: "student", // "student" or "staff"
+        name: "",
+        id: "",
+        email: "",
+        section: ""
     },
-    cart: [],
-    wishlist: [],
-    orders: [],
+    loginRole: "student",
+    savedItems: [],
     currentView: "home",
     selectedFilters: {
         category: "all",
+        gender: "all",
         size: "all",
-        maxPrice: 2500
+        status: "all",
+        query: ""
     },
     calendarDate: {
         year: 2026,
-        month: 8 // September (0-indexed represents January, so 8 is Sept)
+        month: 8 // September (0-based index)
     },
-    popupProduct: null,
-    popupSelectedSize: "M",
-    popupQty: 1,
-    selectedPaymentGateway: "gcash",
-    notifications: [
-        { id: "not-1", date: "May 22", text: "Welcome to the new STIPS Portal! Explore billing features & the shop." }
-    ]
+    popupProductId: null,
+    popupSelectedSize: null,
+    notifications: createDefaultNotifications()
 };
 
-// --- INITIALIZATION ---
+// Clone default products cleanly
+function cloneProducts(list) {
+    return list.map(item => ({
+        ...item,
+        sizes: { ...item.sizes }
+    }));
+}
+
+function createDefaultNotifications() {
+    return [
+        { id: "not-1", date: "Today", text: "Welcome to STIPS! Check Proware stock & size recommendations before visiting." }
+    ];
+}
+
+// Initialize app on page load
 document.addEventListener("DOMContentLoaded", () => {
-    // Load local storage values if they exist
-    loadPersistedData();
-    
-    // Bind input readonly details
-    document.getElementById("ch-student-id").value = AppState.currentUser.id;
-    document.getElementById("ch-section").value = AppState.currentUser.section;
-    
-    // Init rendering tasks
-    renderHomeFeaturedProducts();
-    renderShopProducts();
-    renderTuitionPortal();
-    updateMiniCalendar();
-    updateLargeCalendar();
-    updateCartUI();
-    renderFAQs();
-    renderOrders();
-    renderNotifications();
-    
-    // Start slides transition timer loop
+    loadSavedData();
+    syncUserProfileUI();
+    syncRoleNavigation();
+    renderAllViews();
+    calculateSizeRecommendation();
     startSlideLoop();
+
+    // Update height in feet/inches hint live
+    const heightInput = document.getElementById("rec-height");
+    if (heightInput) {
+        heightInput.addEventListener("input", updateHeightFeetPreview);
+        updateHeightFeetPreview();
+    }
+
+    // Close modal when pressing Escape key
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+            closeProductModal();
+        }
+    });
+
+    // Restore a database-backed student or staff session when the page reloads.
+    restoreSession();
 });
 
-// --- HELPER PERSISTENCE FUNCTIONS ---
-function loadPersistedData() {
-    if (localStorage.getItem("sti_cart")) {
-        AppState.cart = JSON.parse(localStorage.getItem("sti_cart"));
-    }
-    if (localStorage.getItem("sti_wishlist")) {
-        AppState.wishlist = JSON.parse(localStorage.getItem("sti_wishlist"));
-    }
-    if (localStorage.getItem("sti_orders")) {
-        AppState.orders = JSON.parse(localStorage.getItem("sti_orders"));
-    }
-    if (localStorage.getItem("sti_tuition")) {
-        AppState.currentUser.tuition = JSON.parse(localStorage.getItem("sti_tuition"));
-    }
-    if (localStorage.getItem("sti_notifications")) {
-        AppState.notifications = JSON.parse(localStorage.getItem("sti_notifications"));
-    }
-    if (localStorage.getItem("sti_uploaded_product_images")) {
-        const uploadedImages = JSON.parse(localStorage.getItem("sti_uploaded_product_images"));
-        Object.entries(uploadedImages).forEach(([id, image]) => {
-            const product = PRODUCTS_DB.find(item => item.id === id);
-            if (product) product.image = image;
-        });
+function getUserStorageKey(baseKey) {
+    const user = AppState.currentUser;
+    const userId = user && user.id;
+    if (!userId) return null;
+    // Staff data uses its own namespace so a staff ID can never collide with a student ID.
+    return user.role === "staff" ? `${baseKey}:staff:${userId}` : `${baseKey}:${userId}`;
+}
+
+// Saved items and notifications belong to one signed-in student on this browser.
+function loadUserScopedData() {
+    AppState.savedItems = [];
+    AppState.notifications = createDefaultNotifications();
+
+    const savedKey = getUserStorageKey("stips_saved_items");
+    const notificationsKey = getUserStorageKey("stips_notifications");
+    if (!savedKey || !notificationsKey) return;
+
+    try {
+        const savedList = localStorage.getItem(savedKey);
+        if (savedList) {
+            const parsedList = JSON.parse(savedList);
+            if (Array.isArray(parsedList)) {
+                AppState.savedItems = parsedList;
+            }
+        }
+
+        const savedNotis = localStorage.getItem(notificationsKey);
+        if (savedNotis) {
+            const parsedNotis = JSON.parse(savedNotis);
+            if (Array.isArray(parsedNotis)) {
+                AppState.notifications = parsedNotis;
+            }
+        }
+    } catch (err) {
+        console.warn("Could not load account data:", err);
     }
 }
 
-function persistData(key) {
-    if (key === "cart" || key === "all") {
-        localStorage.setItem("sti_cart", JSON.stringify(AppState.cart));
-    }
-    if (key === "wishlist" || key === "all") {
-        localStorage.setItem("sti_wishlist", JSON.stringify(AppState.wishlist));
-    }
-    if (key === "orders" || key === "all") {
-        localStorage.setItem("sti_orders", JSON.stringify(AppState.orders));
-    }
-    if (key === "tuition" || key === "all") {
-        localStorage.setItem("sti_tuition", JSON.stringify(AppState.currentUser.tuition));
-    }
-    if (key === "notifications" || key === "all") {
-        localStorage.setItem("sti_notifications", JSON.stringify(AppState.notifications));
+function saveUserScopedData(baseKey, value) {
+    const storageKey = getUserStorageKey(baseKey);
+    if (!storageKey) return;
+
+    try {
+        localStorage.setItem(storageKey, JSON.stringify(value));
+    } catch (err) {
+        console.warn("Could not save account data:", err);
     }
 }
 
-function persistUploadedProductImages() {
-    const uploadedImages = {};
-    PRODUCTS_DB.forEach(product => {
-        if (product.image) uploadedImages[product.id] = product.image;
+// Load saved stock and student-scoped data.
+function loadSavedData() {
+    try {
+        const savedStock = localStorage.getItem("stips_inventory_sizes");
+        if (savedStock) {
+            const parsed = JSON.parse(savedStock);
+            PRODUCTS_DB.forEach(prod => {
+                if (parsed[prod.id]) {
+                    prod.sizes = { ...parsed[prod.id] };
+                }
+            });
+        }
+    } catch (err) {
+        console.warn("Could not load saved stock:", err);
+    }
+
+    loadUserScopedData();
+}
+
+function saveInventoryToStorage() {
+    const sizeMap = {};
+    PRODUCTS_DB.forEach(prod => {
+        sizeMap[prod.id] = prod.sizes;
     });
-    localStorage.setItem("sti_uploaded_product_images", JSON.stringify(uploadedImages));
+    localStorage.setItem("stips_inventory_sizes", JSON.stringify(sizeMap));
 }
 
-function getProductImageMarkup(product) {
-    if (product.image) {
-        return `<img src="${product.image}" alt="${product.name}" />`;
+// Re-render all visible sections
+function renderAllViews() {
+    renderHomeSummary();
+    renderHomeFeaturedProducts();
+    renderStockProducts();
+    renderInventoryManager();
+    updateSavedUI();
+    renderNotifications();
+    updateMiniCalendar();
+    renderFAQs();
+}
+
+// Compute stock totals and status for a product (or a specific size)
+function getProductTotalStock(product) {
+    return Object.values(product.sizes).reduce((sum, qty) => sum + Number(qty || 0), 0);
+}
+
+function getStockStatusInfo(qty) {
+    if (qty <= 0) {
+        return { key: "out-of-stock", label: "Out of Stock", badgeClass: "badge-danger", pillClass: "out" };
     }
-    return product.svg;
+    if (qty <= LOW_STOCK_THRESHOLD) {
+        return { key: "low-stock", label: "Low Stock", badgeClass: "badge-warning", pillClass: "low" };
+    }
+    return { key: "in-stock", label: "In Stock", badgeClass: "badge-success", pillClass: "in" };
 }
 
-// ==========================================================================
-// PORTAL PAGE SYSTEM ROUTER
-// ==========================================================================
+function getProductDisplayStatus(product, sizeFilter = "all") {
+    if (sizeFilter !== "all") {
+        const qty = product.sizes[sizeFilter] || 0;
+        return { qty, ...getStockStatusInfo(qty) };
+    }
+
+    const totalQty = getProductTotalStock(product);
+    if (totalQty === 0) {
+        return { qty: 0, ...getStockStatusInfo(0) };
+    }
+
+    // If any size is low or out, reflect overall availability clearly
+    const values = Object.values(product.sizes);
+    const hasLow = values.some(q => q > 0 && q <= LOW_STOCK_THRESHOLD);
+    const allInStock = values.every(q => q > LOW_STOCK_THRESHOLD);
+
+    if (allInStock) {
+        return { qty: totalQty, key: "in-stock", label: "In Stock", badgeClass: "badge-success", pillClass: "in" };
+    }
+    if (hasLow || totalQty <= 15) {
+        return { qty: totalQty, key: "low-stock", label: "Limited Sizes", badgeClass: "badge-warning", pillClass: "low" };
+    }
+    return { qty: totalQty, key: "in-stock", label: "In Stock", badgeClass: "badge-success", pillClass: "in" };
+}
+
+// Render product image (stays blank if the .png file is not added yet)
+function getProductImageMarkup(product) {
+    if (!product.image) return "";
+    return `<img src="${product.image}" alt="${product.name}" onerror="this.style.display='none'">`;
+}
+
+// Page router
 function switchPage(pageId) {
-    // Scroll to top
+    if (pageId === "login") {
+        // A signed-in student cannot bypass logout by navigating back to the login view.
+        if (AppState.currentUser.id) return;
+    } else if (!AppState.currentUser.id) {
+        showNotification("Please sign in to continue.", "warning");
+        pageId = "login";
+    } else if (pageId === "inventory" && AppState.currentUser.role !== "staff") {
+        // UI guard only.
+        showNotification("Proware Staff access is required to manage stock.", "warning");
+        return;
+    }
+
     window.scrollTo({ top: 0, behavior: "smooth" });
-    
-    // Remove active state from all nav buttons
-    const navItems = document.querySelectorAll(".nav-item");
-    navItems.forEach(item => item.classList.remove("active"));
-    
-    // Deactivate all page containers
-    const pageContainers = document.querySelectorAll(".page-view");
-    pageContainers.forEach(container => {
+
+    document.querySelectorAll(".nav-item").forEach(item => item.classList.remove("active"));
+    document.querySelectorAll(".page-view").forEach(container => {
         container.classList.remove("active");
         if (container.id !== "login-view" && container.id !== "portal-view") {
             container.style.display = "none";
         }
     });
 
-    // Make target active
     AppState.currentView = pageId;
-    
-    // Special Login redirection
+
     if (pageId === "login") {
         document.getElementById("portal-view").classList.remove("active");
         document.getElementById("login-view").style.display = "flex";
-        setTimeout(() => document.getElementById("login-view").classList.add("active"), 50);
+        setTimeout(() => document.getElementById("login-view").classList.add("active"), 40);
         return;
     }
-    
-    // Set Navigation Highlight Link
+
     const targetNav = document.getElementById(`nav-${pageId}`);
     if (targetNav) targetNav.classList.add("active");
-    
-    // Show Portal Shell and Specific Page Inner
+
     document.getElementById("portal-view").classList.add("active");
-    
+
     const targetPage = document.getElementById(`page-${pageId}`);
     if (targetPage) {
         targetPage.style.display = "flex";
-        setTimeout(() => {
-            targetPage.classList.add("active");
-        }, 50);
+        setTimeout(() => targetPage.classList.add("active"), 40);
     }
-    
-    // Close any floating headers dropdown panels
+
+    if (pageId === "size-guide") {
+        calculateSizeRecommendation();
+    } else if (pageId === "inventory") {
+        renderInventoryManager();
+    }
+
     toggleDropdown();
 }
 
-// ==========================================================================
-// SIMULATED AUTHENTICATION LOGOUT & LOGIN
-// ==========================================================================
-function handleLogin() {
-    const studentUser = document.getElementById("student-username").value.trim();
-    if (!studentUser) return;
-    
-    // Parse Student Meta from name
-    AppState.currentUser.id = studentUser;
-    
-    // Simulating Section & Name assignments based on ID
-    if (studentUser.includes("02000300183") || studentUser === "02000300183") {
-        AppState.currentUser.name = "Ralphcj Paulino";
-        AppState.currentUser.section = "BSCS-401A";
-        AppState.currentUser.email = "ralphcj.paulino@student.sti.edu.ph";
-    } else {
-        AppState.currentUser.name = "Student STIer";
-        AppState.currentUser.section = "PROGRAM-YEAR";
-        AppState.currentUser.email = "student.stier@student.sti.edu.ph";
+// Role selection & student authentication
+// The tabs only prepare the form. auth.php verifies student credentials on the server.
+function selectLoginRole(role) {
+    const selectedRole = role === "staff" ? "staff" : "student";
+    AppState.loginRole = selectedRole;
+
+    document.getElementById("role-btn-student").classList.toggle("active", selectedRole === "student");
+    document.getElementById("role-btn-staff").classList.toggle("active", selectedRole === "staff");
+
+    const idInput = document.getElementById("student-username");
+    const passwordInput = document.getElementById("student-password");
+    const idLabel = document.getElementById("login-id-label");
+
+    idLabel.innerText = selectedRole === "staff" ? "Staff ID / Email" : "Student ID / Email";
+    idInput.placeholder = selectedRole === "staff"
+        ? "Enter your Staff ID or email"
+        : "Enter your Student ID or email";
+    idInput.value = "";
+    passwordInput.value = "";
+}
+
+function syncRoleNavigation() {
+    // Staff features stay hidden until the server has verified a staff session.
+    const canManageStock = AppState.currentUser.role === "staff" && Boolean(AppState.currentUser.id);
+
+    const navInventory = document.getElementById("nav-inventory");
+    if (navInventory) navInventory.style.display = canManageStock ? "" : "none";
+
+    const footerInventoryLink = document.getElementById("footer-inventory-link");
+    if (footerInventoryLink) footerInventoryLink.style.display = canManageStock ? "" : "none";
+}
+
+function setLoginBusy(isBusy) {
+    const submitButton = document.getElementById("login-submit-btn");
+    if (!submitButton) return;
+
+    if (!submitButton.dataset.defaultLabel) {
+        submitButton.dataset.defaultLabel = submitButton.textContent;
     }
-    
-    // Rebind profile details
-    document.getElementById("user-display-name").innerText = AppState.currentUser.name;
-    document.getElementById("user-display-id").innerText = AppState.currentUser.id;
-    document.getElementById("user-display-section").innerText = AppState.currentUser.section;
-    document.getElementById("tuition-name").innerText = AppState.currentUser.name;
-    document.getElementById("tuition-id").innerText = AppState.currentUser.id;
-    document.getElementById("tuition-section").innerText = AppState.currentUser.section;
-    document.getElementById("ch-student-id").value = AppState.currentUser.id;
-    document.getElementById("ch-section").value = AppState.currentUser.section;
-    
-    // Init profile initials
-    const initials = AppState.currentUser.name
-        .split(" ")
-        .map(w => w[0])
-        .join("")
-        .slice(0, 2)
-        .toUpperCase();
-    document.querySelectorAll(".student-avatar").forEach(av => av.innerText = initials);
-    
-    // Switch views
-    document.getElementById("login-view").classList.remove("active");
-    setTimeout(() => {
-        document.getElementById("login-view").style.display = "none";
-        switchPage("home");
-        showNotification(`Welcome back, ${AppState.currentUser.name}! Portal loaded successfully.`, "success");
-    }, 400);
+
+    submitButton.disabled = isBusy;
+    submitButton.textContent = isBusy ? "Signing In..." : submitButton.dataset.defaultLabel;
+}
+
+function enterStudentPortal(account, welcome = false) {
+    AppState.currentUser = {
+        role: "student",
+        name: account.name || "",
+        id: account.id || "",
+        email: account.email || "",
+        section: account.section || ""
+    };
+
+    loadUserScopedData();
+    syncUserProfileUI();
+    syncRoleNavigation();
+    renderAllViews();
+    calculateSizeRecommendation();
+
+    const loginView = document.getElementById("login-view");
+    const portalView = document.getElementById("portal-view");
+    loginView.classList.remove("active");
+    loginView.style.display = "none";
+    portalView.style.display = "";
+    switchPage("home");
+
+    if (welcome) {
+        showNotification("Signed in successfully.", "success");
+    }
+}
+
+function enterStaffPortal(staff, welcome = false) {
+    AppState.currentUser = {
+        role: "staff",
+        name: staff.name || "",
+        id: staff.id || "",
+        email: staff.email || "",
+        section: "Proware Staff"
+    };
+
+    loadUserScopedData();
+    syncUserProfileUI();
+    syncRoleNavigation();
+    renderAllViews();
+    calculateSizeRecommendation();
+
+    const loginView = document.getElementById("login-view");
+    const portalView = document.getElementById("portal-view");
+    loginView.classList.remove("active");
+    loginView.style.display = "none";
+    portalView.style.display = "";
+    switchPage("home");
+
+    if (welcome) {
+        showNotification("Signed in successfully.", "success");
+    }
+}
+
+function clearAuthenticatedUi() {
+    AppState.currentUser = {
+        role: "student",
+        name: "",
+        id: "",
+        email: "",
+        section: ""
+    };
+    AppState.popupProductId = null;
+    AppState.popupSelectedSize = null;
+
+    closeProductModal();
+    loadUserScopedData();
+    syncUserProfileUI();
+    syncRoleNavigation();
+    renderAllViews();
+    calculateSizeRecommendation();
+}
+
+async function restoreSession() {
+    if (!window.StipsClient || !window.StipsClient.authReady) return;
+
+    // Student session first; then staff. The server confirms whichever identity owns this session.
+    try {
+        const data = await window.StipsClient.getSession();
+        if (data && data.ok && data.account) {
+            enterStudentPortal(data.account, false);
+            return;
+        }
+    } catch (error) {
+        console.warn("Could not restore student session:", error.message);
+    }
+
+    try {
+        const staffData = await window.StipsClient.getStaffSession();
+        if (staffData && staffData.ok && staffData.staff) {
+            enterStaffPortal(staffData.staff, false);
+        }
+    } catch (error) {
+        console.warn("Could not restore staff session:", error.message);
+    }
+}
+
+async function handleLogin() {
+    if (!window.StipsClient || !window.StipsClient.authReady) {
+        showNotification("The sign-in service is not available right now.", "danger");
+        return;
+    }
+
+    const isStaffLogin = AppState.loginRole === "staff";
+    const identifierInput = document.getElementById("student-username");
+    const passwordInput = document.getElementById("student-password");
+    const identifier = identifierInput.value.trim();
+    const password = passwordInput.value;
+
+    if (!identifier || !password) {
+        showNotification(
+            isStaffLogin
+                ? "Enter your staff ID or email and password."
+                : "Enter your student ID or email and password.",
+            "warning"
+        );
+        return;
+    }
+
+    setLoginBusy(true);
+    const pendingToast = showNotification("Verifying account...", "info");
+
+    try {
+        const data = isStaffLogin
+            ? await window.StipsClient.staffLogin(identifier, password)
+            : await window.StipsClient.login(identifier, password);
+        if (pendingToast) pendingToast.remove();
+
+        const loginForm = document.getElementById("login-form");
+        if (loginForm) loginForm.reset();
+
+        if (isStaffLogin) {
+            if (!data || !data.ok || !data.staff) {
+                throw new Error("The server did not return a staff account.");
+            }
+            enterStaffPortal(data.staff, false);
+        } else {
+            if (!data || !data.ok || !data.account) {
+                throw new Error("The server did not return an account.");
+            }
+            enterStudentPortal(data.account, false);
+        }
+        showNotification("Signed in successfully.", "success");
+    } catch (error) {
+        if (pendingToast) pendingToast.remove();
+
+        // A 403 with an expired-token message means the CSRF token expired. Fetch a new guest token for the next attempt.
+        if (error && error.status === 403) {
+            try {
+                await window.StipsClient.getSession();
+            } catch (sessionError) {
+                console.warn("Could not refresh the session token:", sessionError.message);
+            }
+        }
+
+        showNotification(error && error.message ? error.message : "Unable to sign in right now.", "danger");
+    } finally {
+        setLoginBusy(false);
+    }
 }
 
 function handleMicrosoftLogin() {
-    showNotification("Redirecting to Microsoft Office 365 Federated Login... Please wait.", "info");
-    setTimeout(() => {
-        handleLogin();
-    }, 1500);
+    showNotification("Microsoft sign-in is not available.", "info");
 }
 
-function handleLogout() {
-    showNotification("Session terminated. Logging out...", "warning");
-    setTimeout(() => {
+async function handleLogout() {
+    if (!AppState.currentUser.id) {
         switchPage("login");
-    }, 600);
+        return;
+    }
+
+    if (!window.StipsClient || !window.StipsClient.authReady) {
+        showNotification("Unable to log out because the sign-in service is unavailable.", "danger");
+        return;
+    }
+
+    const logoutRequest = AppState.currentUser.role === "staff"
+        ? window.StipsClient.staffLogout
+        : window.StipsClient.logout;
+
+    try {
+        await logoutRequest();
+    } catch (error) {
+        if (error && error.status === 403) {
+            try {
+                await window.StipsClient.getSession();
+            } catch (sessionError) {
+                console.warn("Could not refresh the session token:", sessionError.message);
+            }
+            showNotification("Your session expired. Please try logging out again.", "warning");
+        } else {
+            showNotification(error && error.message ? error.message : "Unable to log out. Please try again.", "danger");
+        }
+        return;
+    }
+
+    try {
+        // auth.php destroyed the old session, so fetch a fresh guest CSRF token.
+        await window.StipsClient.getSession();
+    } catch (error) {
+        console.warn("Could not refresh the session token after logout:", error.message);
+    }
+
+    clearAuthenticatedUi();
+    selectLoginRole("student");
+    switchPage("login");
+    toggleDropdown();
+    showNotification("Signed out successfully.", "info");
 }
 
-// ==========================================================================
-// SLIDESHOW ROTATOR BANNER
-// ==========================================================================
+function syncUserProfileUI() {
+    const user = AppState.currentUser;
+    document.getElementById("user-display-name").innerText = user.name;
+    document.getElementById("user-display-id").innerText = user.id;
+    document.getElementById("user-display-section").innerText = user.section;
+
+    const roleBadge = document.getElementById("user-display-role");
+    roleBadge.innerText = user.role === "staff" ? "Proware Staff" : "Student";
+    roleBadge.className = user.role === "staff" ? "badge badge-gold" : "badge badge-blue";
+
+    const initials = user.name
+        .split(" ")
+        .filter(Boolean)
+        .map(word => word[0])
+        .join("")
+        .slice(0, 2)
+        .toUpperCase();
+    document.querySelectorAll(".student-avatar").forEach(el => {
+        el.innerText = initials || "ST";
+    });
+}
+
+// Slideshow controls
 let currentSlide = 0;
 let slideInterval;
 
@@ -482,235 +646,74 @@ function startSlideLoop() {
     clearInterval(slideInterval);
     slideInterval = setInterval(() => {
         setSlide((currentSlide + 1) % 3);
-    }, 5000);
+    }, 5500);
 }
 
 function setSlide(index) {
     currentSlide = index;
     const slides = document.querySelectorAll(".slide");
     const dots = document.querySelectorAll(".slider-dot");
-    
-    slides.forEach(slide => slide.classList.remove("active"));
-    dots.forEach(dot => dot.classList.remove("active"));
-    
+
+    slides.forEach(s => s.classList.remove("active"));
+    dots.forEach(d => d.classList.remove("active"));
+
     if (slides[index]) slides[index].classList.add("active");
     if (dots[index]) dots[index].classList.add("active");
-    
-    // Reset timer to prevent rapid transitions
     startSlideLoop();
 }
 
-// ==========================================================================
-// DYNAMIC TEXT & CONTEXT FILTER GLOBAL SEARCH
-// ==========================================================================
+// Global search across stock items and FAQs
 function handleGlobalSearch(event) {
     const query = event.target.value.toLowerCase().trim();
-    
-    // Route redirects dynamically depending on keywords if press enter
+    AppState.selectedFilters.query = query;
+
     if (event.key === "Enter" && query) {
-        if (query.includes("pay") || query.includes("tuition") || query.includes("balance") || query.includes("fee")) {
-            switchPage("tuition");
-            openPaymentModal();
-            event.target.value = "";
+        if (query.includes("size") || query.includes("height") || query.includes("fit")) {
+            switchPage("size-guide");
             return;
         }
-        if (query.includes("faq") || query.includes("help") || query.includes("policy")) {
+        if (query.includes("help") || query.includes("hour") || query.includes("faq")) {
             switchPage("help");
             document.getElementById("faq-search-input").value = query;
             handleFAQSearch(query);
-            event.target.value = "";
             return;
         }
-        if (query.includes("order") || query.includes("track") || query.includes("claim")) {
-            switchPage("orders");
-            event.target.value = "";
-            return;
-        }
-        // Fallback: switch to shop
-        switchPage("shop");
+        switchPage("stock");
     }
 
-    // Live search on active views
-    if (AppState.currentView === "shop") {
-        renderShopProducts(query);
+    if (AppState.currentView === "stock") {
+        renderStockProducts();
     } else if (AppState.currentView === "help") {
         document.getElementById("faq-search-input").value = event.target.value;
         handleFAQSearch(query);
-    } else if (AppState.currentView === "tuition") {
-        filterLedgerHistory(query);
     }
 }
 
-// ==========================================================================
-// CAMPUS BILLING & TUITION LEDGER SYSTEM
-// ==========================================================================
-function renderTuitionPortal() {
-    const tuition = AppState.currentUser.tuition;
-    
-    // Recompute balance details
-    tuition.currentBalance = tuition.totalAssessment - tuition.paidToDate;
-    
-    // Redraw view summaries
-    document.getElementById("home-balance-val").innerText = `₱${tuition.currentBalance.toLocaleString(undefined, {minimumFractionDigits:2})}`;
-    document.getElementById("home-due-date").innerText = tuition.dueDate;
-    document.getElementById("tuition-total-assessment").innerText = `₱${tuition.totalAssessment.toLocaleString(undefined, {minimumFractionDigits:2})}`;
-    document.getElementById("tuition-paid-assessment").innerText = `₱${tuition.paidToDate.toLocaleString(undefined, {minimumFractionDigits:2})}`;
-    const dueElement = document.getElementById("tuition-due-assessment");
-    dueElement.innerText = `₱${tuition.currentBalance.toLocaleString(undefined, {minimumFractionDigits:2})}`;
-    dueElement.style.color = "var(--danger)";
-    document.getElementById("tuition-due-date").innerText = tuition.dueDate;
-    
-    // Settle home indicators
-    const statusDot = document.getElementById("home-status-dot");
-    const statusText = document.getElementById("home-status-text");
-    const profTuitionText = document.getElementById("user-display-tuition");
-    
-    if (tuition.currentBalance <= 0) {
-        statusDot.style.backgroundColor = "var(--success)";
-        statusDot.style.color = "var(--success)";
-        statusText.innerText = "Fully Settle Paid";
-        profTuitionText.innerText = "Fully Paid";
-        profTuitionText.className = "badge badge-success";
-    } else if (tuition.paidToDate > 0) {
-        statusDot.style.backgroundColor = "var(--warning)";
-        statusDot.style.color = "var(--warning)";
-        statusText.innerText = "Partially Paid";
-        profTuitionText.innerText = "Active Install";
-        profTuitionText.className = "badge badge-gold";
-    } else {
-        statusDot.style.backgroundColor = "var(--danger)";
-        statusDot.style.color = "var(--danger)";
-        statusText.innerText = "Not Fully Paid";
-        profTuitionText.innerText = "Unpaid";
-        profTuitionText.className = "badge badge-danger";
-    }
-    
-    // Settle Ledger History logs
-    const historyContainer = document.getElementById("payments-history-rows");
-    historyContainer.innerHTML = "";
-    
-    if (tuition.transactions.length === 0) {
-        historyContainer.innerHTML = `<tr><td colspan="4" class="text-center" style="color:var(--text-muted);">No payment ledger events found.</td></tr>`;
-        return;
-    }
-    
-    tuition.transactions.forEach(tx => {
-        historyContainer.innerHTML += `
-            <tr>
-                <td style="font-weight:600;">${tx.date}</td>
-                <td>${tx.desc}</td>
-                <td style="font-weight:700; color:var(--sti-blue);">₱${tx.amount.toLocaleString(undefined, {minimumFractionDigits:2})}</td>
-                <td><span class="badge badge-success">${tx.status}</span></td>
-            </tr>
-        `;
+// Home Summary Card (Live stock counts)
+function renderHomeSummary() {
+    let totalPieces = 0;
+    let inStockItems = 0;
+    let lowStockVariants = 0;
+    let outStockVariants = 0;
+
+    PRODUCTS_DB.forEach(prod => {
+        const total = getProductTotalStock(prod);
+        totalPieces += total;
+        if (total > 0) inStockItems++;
+
+        Object.values(prod.sizes).forEach(qty => {
+            if (qty === 0) outStockVariants++;
+            else if (qty <= LOW_STOCK_THRESHOLD) lowStockVariants++;
+        });
     });
+
+    document.getElementById("home-total-stock").innerText = `${totalPieces} pcs`;
+    document.getElementById("home-instock-count").innerText = `${inStockItems} / ${PRODUCTS_DB.length}`;
+    document.getElementById("home-lowstock-count").innerText = `${lowStockVariants} sizes`;
+    document.getElementById("home-outstock-count").innerText = `${outStockVariants} sizes`;
 }
 
-function filterLedgerHistory(query) {
-    const historyContainer = document.getElementById("payments-history-rows");
-    const filtered = AppState.currentUser.tuition.transactions.filter(tx => 
-        tx.desc.toLowerCase().includes(query) || tx.date.toLowerCase().includes(query)
-    );
-    
-    historyContainer.innerHTML = "";
-    if (filtered.length === 0) {
-        historyContainer.innerHTML = `<tr><td colspan="4" class="text-center" style="color:var(--text-muted);">No matching transactions.</td></tr>`;
-        return;
-    }
-    
-    filtered.forEach(tx => {
-        historyContainer.innerHTML += `
-            <tr>
-                <td style="font-weight:600;">${tx.date}</td>
-                <td>${tx.desc}</td>
-                <td style="font-weight:700; color:var(--sti-blue);">₱${tx.amount.toLocaleString(undefined, {minimumFractionDigits:2})}</td>
-                <td><span class="badge badge-success">${tx.status}</span></td>
-            </tr>
-        `;
-    });
-}
-
-function openPaymentModal() {
-    const tuition = AppState.currentUser.tuition;
-    if (tuition.currentBalance <= 0) {
-        showNotification("Account is already fully settled!", "info");
-        return;
-    }
-    
-    document.getElementById("pay-outstanding-display").value = `₱${tuition.currentBalance.toLocaleString(undefined, {minimumFractionDigits:2})}`;
-    document.getElementById("pay-amount-input").value = Math.min(6166, tuition.currentBalance);
-    
-    document.getElementById("tuition-payment-modal").classList.add("active");
-}
-
-function closePaymentModal() {
-    document.getElementById("tuition-payment-modal").classList.remove("active");
-}
-
-function selectPaymentGateway(gateway) {
-    AppState.selectedPaymentGateway = gateway;
-    
-    // Highlight options
-    const gateways = ["gcash", "maya", "card"];
-    gateways.forEach(g => {
-        const option = document.getElementById(`opt-${g}`);
-        if (option) option.classList.remove("selected");
-    });
-    
-    document.getElementById(`opt-${gateway}`).classList.add("selected");
-}
-
-function processOnlinePayment() {
-    const inputAmt = parseFloat(document.getElementById("pay-amount-input").value);
-    const tuition = AppState.currentUser.tuition;
-    
-    if (isNaN(inputAmt) || inputAmt <= 0) {
-        showNotification("Please supply a valid numeric transaction amount.", "danger");
-        return;
-    }
-    if (inputAmt > tuition.currentBalance) {
-        showNotification(`Payment exceeds outstanding dues. Settle amount capped at ₱${tuition.currentBalance}.`, "warning");
-        return;
-    }
-    
-    // Process transactions ledger append
-    const today = new Date();
-    const formattedDate = today.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
-    
-    tuition.paidToDate += inputAmt;
-    tuition.currentBalance = tuition.totalAssessment - tuition.paidToDate;
-    
-    // Add pay transaction
-    tuition.transactions.unshift({
-        date: formattedDate,
-        desc: `Online Payment Settle (${AppState.selectedPaymentGateway.toUpperCase()})`,
-        amount: inputAmt,
-        status: "Paid"
-    });
-    
-    // Mark current day as paid on calendar
-    tuition.paidDates.push(today.getDate());
-    
-    // Persist
-    persistData("tuition");
-    
-    // Create new Notification item
-    pushNotification(`Billing Success: Settle transaction of ₱${inputAmt.toLocaleString()} authorized successfully.`);
-    
-    // Update Ledger UI and Calendar
-    renderTuitionPortal();
-    updateMiniCalendar();
-    updateLargeCalendar();
-    
-    closePaymentModal();
-    showNotification(`Settle transaction of ₱${inputAmt.toLocaleString()} approved. Thank you!`, "success");
-}
-
-// ==========================================================================
-// CALENDAR MECHANICS (MINI AND LARGE RENDERS)
-// ==========================================================================
-const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-
+// Calendar rendering (Restock & Store Schedule)
 function changeCalendarMonth(offset) {
     AppState.calendarDate.month += offset;
     if (AppState.calendarDate.month > 11) {
@@ -721,883 +724,554 @@ function changeCalendarMonth(offset) {
         AppState.calendarDate.year -= 1;
     }
     updateMiniCalendar();
-    updateLargeCalendar();
 }
 
 function updateMiniCalendar() {
     const month = AppState.calendarDate.month;
     const year = AppState.calendarDate.year;
-    
+
     document.getElementById("mini-calendar-month").innerText = `${MONTH_NAMES[month]} ${year}`;
-    
     const grid = document.getElementById("mini-calendar-grid");
     grid.innerHTML = "";
-    
-    // Labels
-    const days = ["S", "M", "T", "W", "T", "F", "S"];
-    days.forEach(d => grid.innerHTML += `<div class="calendar-day-label">${d}</div>`);
-    
-    // Dates calculation
+
+    const dayLabels = ["S", "M", "T", "W", "T", "F", "S"];
+    dayLabels.forEach(d => {
+        grid.innerHTML += `<div class="calendar-day-label">${d}</div>`;
+    });
+
     const firstDayIndex = new Date(year, month, 1).getDay();
     const totalDays = new Date(year, month + 1, 0).getDate();
-    
-    // Padding empty blocks
+
     for (let i = 0; i < firstDayIndex; i++) {
         grid.innerHTML += `<div class="calendar-day empty"></div>`;
     }
-    
+
     const today = new Date();
-    
     for (let d = 1; d <= totalDays; d++) {
         let classes = "calendar-day";
-        
-        // Highlight logic
-        // 15th is payment deadline
-        if (d === 15 && month === 8) {
-            classes += " active-deadline"; // September 15 is active deadline
-        }
-        
-        // Highlight custom dates that have been paid in current month/year
-        if (AppState.currentUser.tuition.paidDates.includes(d) && month === 8 && year === 2026) {
+        // Red highlight for scheduled restock / audit days (5th & 20th)
+        if (d === 5 || d === 20) {
+            classes += " active-deadline";
+        } else if (d === 12 || d === 26) {
+            // Blue highlight for batch arrivals
             classes += " active-payment";
         }
-        
+
         if (today.getDate() === d && today.getMonth() === month && today.getFullYear() === year) {
             classes += " today";
         }
-        
         grid.innerHTML += `<div class="${classes}">${d}</div>`;
     }
 }
 
-function updateLargeCalendar() {
-    const month = AppState.calendarDate.month;
-    const year = AppState.calendarDate.year;
-    
-    document.getElementById("large-calendar-month").innerText = `${MONTH_NAMES[month]} ${year}`;
-    
-    const grid = document.getElementById("large-calendar-grid");
-    grid.innerHTML = "";
-    
-    // Labels
-    const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-    days.forEach(d => grid.innerHTML += `<div class="calendar-day-label" style="font-weight:700;">${d}</div>`);
-    
-    const firstDayIndex = new Date(year, month, 1).getDay();
-    const totalDays = new Date(year, month + 1, 0).getDate();
-    
-    for (let i = 0; i < firstDayIndex; i++) {
-        grid.innerHTML += `<div class="calendar-day empty"></div>`;
-    }
-    
-    const today = new Date();
-    
-    for (let d = 1; d <= totalDays; d++) {
-        let classes = "calendar-day";
-        let style = "height: 48px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); font-size:1rem;";
-        
-        if (d === 15 && month === 8) {
-            classes += " active-deadline";
-        }
-        
-        if (AppState.currentUser.tuition.paidDates.includes(d) && month === 8 && year === 2026) {
-            classes += " active-payment";
-        }
-        
-        if (today.getDate() === d && today.getMonth() === month && today.getFullYear() === year) {
-            classes += " today";
-        }
-        
-        grid.innerHTML += `<div class="${classes}" style="${style}" onclick="showCalendarDetail(${d})">${d}</div>`;
-    }
-}
-
-function showCalendarDetail(day) {
-    const month = AppState.calendarDate.month;
-    if (day === 15 && month === 8) {
-        showNotification("Tuition Installment due date: ₱6,166.00 required. Pay online to clear.", "warning");
-    } else if (AppState.currentUser.tuition.paidDates.includes(day) && month === 8) {
-        showNotification(`You successfully processed a tuition transaction on this day. Ledger cleared!`, "success");
-    } else {
-        showNotification(`Academic Day scheduled: Normal classes in session.`, "info");
-    }
-}
-
-// ==========================================================================
-// MERCHANDISE SHOP RENDER FUNCTIONS
-// ==========================================================================
+// Render Featured items on Home
 function renderHomeFeaturedProducts() {
     const container = document.getElementById("home-featured-grid");
     container.innerHTML = "";
-    
-    // Choose 3 products as featured
-    const featuredList = PRODUCTS_DB.slice(0, 3);
-    
-    featuredList.forEach(prod => {
-        const isFav = AppState.wishlist.includes(prod.id);
-        const cardHtml = makeProductCardHtml(prod, isFav);
-        container.innerHTML += cardHtml;
+
+    PRODUCTS_DB.slice(0, 4).forEach(prod => {
+        container.innerHTML += makeProductCardHtml(prod);
     });
 }
 
-function renderShopProducts(searchQuery = "") {
-    const container = document.getElementById("shop-products-grid");
+// Render filtered items on Stock Checker page
+function renderStockProducts() {
+    const container = document.getElementById("stock-products-grid");
     container.innerHTML = "";
-    
-    const filters = AppState.selectedFilters;
-    let filteredList = PRODUCTS_DB.filter(prod => {
-        // Category Filter
-        if (filters.category !== "all" && prod.category !== filters.category) return false;
-        
-        // Size Filter
-        if (filters.size !== "all" && !prod.sizes.includes(filters.size)) return false;
-        
-        // Price Filter
-        if (prod.price > filters.maxPrice) return false;
-        
-        // Search Query
-        if (searchQuery && !prod.name.toLowerCase().includes(searchQuery) && !prod.desc.toLowerCase().includes(searchQuery)) return false;
-        
+
+    const f = AppState.selectedFilters;
+    const filtered = PRODUCTS_DB.filter(prod => {
+        if (f.category !== "all" && prod.category !== f.category) return false;
+        if (f.gender !== "all" && prod.gender !== f.gender) return false;
+        if (f.size !== "all" && !(f.size in prod.sizes)) return false;
+
+        const statusInfo = getProductDisplayStatus(prod, f.size);
+        if (f.status !== "all" && statusInfo.key !== f.status) return false;
+
+        if (f.query) {
+            const matchesText =
+                prod.name.toLowerCase().includes(f.query) ||
+                prod.desc.toLowerCase().includes(f.query) ||
+                prod.gender.toLowerCase().includes(f.query) ||
+                prod.category.toLowerCase().includes(f.query);
+            if (!matchesText) return false;
+        }
         return true;
     });
-    
-    // Update Results label
-    document.getElementById("shop-results-count").innerText = `Showing ${filteredList.length} items`;
-    
-    // Draw categories stats counters
-    updateCategoryStats();
-    
-    if (filteredList.length === 0) {
+
+    document.getElementById("stock-results-count").innerText = `Showing ${filtered.length} items`;
+    updateCategoryCounts();
+
+    if (filtered.length === 0) {
         container.innerHTML = `
-            <div class="empty-state w-full" style="grid-column: 1 / -1;">
+            <div class="empty-state card" style="grid-column: 1 / -1;">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                <h4>No Merchandise Matches Your Filters</h4>
-                <p>Try resetting the filter sliders or switching categories to find other uniform alternatives.</p>
+                <h4>No Matching Proware Items</h4>
+                <p>Try resetting filters to see all available uniforms, shirts, neckties, and P.E. wear.</p>
                 <button class="btn btn-primary" onclick="resetFilters()">Reset Filters</button>
             </div>
         `;
         return;
     }
-    
-    filteredList.forEach(prod => {
-        const isFav = AppState.wishlist.includes(prod.id);
-        const cardHtml = makeProductCardHtml(prod, isFav);
-        container.innerHTML += cardHtml;
+
+    filtered.forEach(prod => {
+        container.innerHTML += makeProductCardHtml(prod);
     });
 }
 
-function makeProductCardHtml(prod, isFav) {
-    let stockClass = "badge-success";
-    let stockLabel = "In Stock";
-    
-    if (prod.stock === 0) {
-        stockClass = "badge-danger";
-        stockLabel = "Out of Stock";
-    } else if (prod.stock <= 15) {
-        stockClass = "badge-warning";
-        stockLabel = "Low Stock";
-    }
-    
-    const heartClass = isFav ? "wishlist-heart-btn active" : "wishlist-heart-btn";
-    const buyButtonText = prod.stock === 0 ? "OUT OF STOCK" : "QUICK BUY";
-    const buyDisabled = prod.stock === 0 ? "disabled" : "";
-    
+// Build product card HTML for stock checking
+function makeProductCardHtml(prod) {
+    const isSaved = AppState.savedItems.includes(prod.id);
+    const heartClass = isSaved ? "wishlist-heart-btn active" : "wishlist-heart-btn";
+    const statusInfo = getProductDisplayStatus(prod, AppState.selectedFilters.size);
+
+    const sizePillsHtml = Object.entries(prod.sizes)
+        .map(([sz, qty]) => {
+            const info = getStockStatusInfo(qty);
+            return `<span class="size-pill ${info.pillClass}">${sz}: ${qty}</span>`;
+        })
+        .join("");
+
     return `
         <article class="product-card">
-            <!-- Heart button -->
-            <div class="${heartClass}" onclick="toggleProductWishlist('${prod.id}', event)">
+            <button type="button" class="${heartClass}" title="Save item" onclick="toggleSavedItem('${prod.id}', event)">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
-            </div>
-            
-            <!-- Graphic Image Wrapper -->
+            </button>
+
             <div class="product-image-container" onclick="openProductModal('${prod.id}')">
                 ${getProductImageMarkup(prod)}
             </div>
-            
-            <!-- Product detail panel info -->
+
             <div class="product-info-panel">
-                <span class="product-cat">${prod.category}</span>
-                <h4 class="product-name" onclick="openProductModal('${prod.id}')" style="cursor:pointer;">${prod.name}</h4>
-                
-                <div class="flex align-center justify-between" style="margin-top:auto;">
-                    <div class="product-price">₱${prod.price.toLocaleString(undefined, {minimumFractionDigits:2})}</div>
-                    <span class="badge ${stockClass} stock-tag">${stockLabel}</span>
+                <div class="flex justify-between align-center" style="margin-bottom: 0.3rem;">
+                    <span class="product-cat" style="margin-bottom:0;">${prod.category} &bull; ${prod.gender}</span>
+                    <span class="badge ${statusInfo.badgeClass}" style="font-size:0.65rem;">${statusInfo.label}</span>
                 </div>
-                
-                <div class="product-actions">
-                    <button class="btn btn-outline" style="padding: 0.5rem;" onclick="openProductModal('${prod.id}')">Details</button>
-                    <button class="btn btn-secondary" style="padding: 0.5rem;" onclick="handleQuickBuy('${prod.id}')" ${buyDisabled}>
-                        ${buyButtonText}
-                    </button>
+
+                <h4 class="product-name" onclick="openProductModal('${prod.id}')">${prod.name}</h4>
+
+                <div class="size-stock-pills">
+                    ${sizePillsHtml}
                 </div>
+
+                <button type="button" class="btn btn-primary w-full" style="margin-top:auto; padding:0.6rem;" onclick="openProductModal('${prod.id}')">
+                    Check Size &amp; Stock
+                </button>
             </div>
         </article>
     `;
 }
 
-function updateCategoryStats() {
-    document.getElementById("cat-cnt-all").innerText = PRODUCTS_DB.length;
-    document.getElementById("cat-cnt-uniforms").innerText = PRODUCTS_DB.filter(p => p.category === "uniforms").length;
-    document.getElementById("cat-cnt-jackets").innerText = PRODUCTS_DB.filter(p => p.category === "jackets").length;
-    document.getElementById("cat-cnt-accessories").innerText = PRODUCTS_DB.filter(p => p.category === "accessories").length;
+function updateCategoryCounts() {
+    const categories = ["uniforms", "neckties", "pants", "shirts", "pe-shirts", "pe-pants"];
+    const allEl = document.getElementById("cat-cnt-all");
+    if (allEl) allEl.innerText = PRODUCTS_DB.length;
+
+    categories.forEach(cat => {
+        const el = document.getElementById(`cat-cnt-${cat}`);
+        if (el) el.innerText = PRODUCTS_DB.filter(p => p.category === cat).length;
+    });
 }
 
-// --- FILTER CONTROLLERS ---
+// Stock Checker filters
 function filterByCategory(cat, element) {
     AppState.selectedFilters.category = cat;
-    
-    // Highlight category button
-    const btns = document.querySelectorAll(".category-btn");
-    btns.forEach(b => b.classList.remove("active"));
-    element.classList.add("active");
-    
-    renderShopProducts();
+    document.querySelectorAll(".category-btn").forEach(b => b.classList.remove("active"));
+    if (element) element.classList.add("active");
+    renderStockProducts();
+}
+
+function filterByGender(gender, element) {
+    AppState.selectedFilters.gender = gender;
+    document.querySelectorAll(".gender-btn").forEach(b => b.classList.remove("active"));
+    if (element) element.classList.add("active");
+    renderStockProducts();
 }
 
 function filterBySize(size, element) {
     AppState.selectedFilters.size = size;
-    
-    const btns = document.querySelectorAll(".size-btn");
-    btns.forEach(b => b.classList.remove("active"));
-    element.classList.add("active");
-    
-    renderShopProducts();
+    document.querySelectorAll(".size-filter-btn").forEach(b => b.classList.remove("active"));
+    if (element) element.classList.add("active");
+    renderStockProducts();
 }
 
-function handlePriceFilter(val) {
-    AppState.selectedFilters.maxPrice = parseFloat(val);
-    document.getElementById("price-filter-display").innerText = `₱${parseFloat(val).toLocaleString()}`;
-    renderShopProducts();
+function filterByStatus(status) {
+    AppState.selectedFilters.status = status;
+    renderStockProducts();
 }
 
 function resetFilters() {
     AppState.selectedFilters = {
         category: "all",
+        gender: "all",
         size: "all",
-        maxPrice: 2500
+        status: "all",
+        query: ""
     };
-    
-    document.getElementById("price-slider").value = 2500;
-    document.getElementById("price-filter-display").innerText = "₱2,500";
-    
-    // Rehighlight sidebar buttons
-    const catBtns = document.querySelectorAll(".category-btn");
-    catBtns.forEach((b, idx) => {
-        if (idx === 0) b.classList.add("active");
-        else b.classList.remove("active");
-    });
-    
-    const sizeBtns = document.querySelectorAll(".size-btn");
-    sizeBtns.forEach((b, idx) => {
-        if (idx === 0) b.classList.add("active");
-        else b.classList.remove("active");
-    });
-    
-    renderShopProducts();
+
+    const searchInput = document.getElementById("global-search");
+    if (searchInput) searchInput.value = "";
+    const statusSelect = document.getElementById("stock-status-filter");
+    if (statusSelect) statusSelect.value = "all";
+
+    document.querySelectorAll(".category-btn").forEach((b, i) => b.classList.toggle("active", i === 0));
+    document.querySelectorAll(".gender-btn").forEach((b, i) => b.classList.toggle("active", i === 0));
+    document.querySelectorAll(".size-filter-btn").forEach((b, i) => b.classList.toggle("active", i === 0));
+
+    renderStockProducts();
 }
 
-// ==========================================================================
-// PRODUCT POPUP SIZE GUIDE AND ACTION HANDLERS
-// ==========================================================================
+// Product Details Modal
 function openProductModal(prodId) {
     const prod = PRODUCTS_DB.find(p => p.id === prodId);
     if (!prod) return;
 
-    AppState.popupProduct = prod;
-    AppState.popupQty = 1;
-    AppState.popupSelectedSize = prod.sizes[0] || "M";
+    AppState.popupProductId = prod.id;
+    const sizeKeys = Object.keys(prod.sizes);
+    AppState.popupSelectedSize = sizeKeys.includes("M") ? "M" : sizeKeys[0];
 
-    const popupImg = document.getElementById("popup-product-img");
-    const popupCat = document.getElementById("popup-product-cat");
-    const popupName = document.getElementById("popup-product-name");
-    const popupPrice = document.getElementById("popup-product-price");
-    const popupDesc = document.getElementById("popup-product-desc");
-    const popupQtyDisplay = document.getElementById("popup-qty-display");
-    const popupSelectedSize = document.getElementById("popup-selected-size");
-    const modal = document.getElementById("product-details-modal");
-    const wishlistHeart = document.getElementById("popup-wishlist-heart");
-    const stockBadge = document.getElementById("popup-product-stock");
-    const stockDesc = document.getElementById("popup-product-stock-desc");
+    document.getElementById("popup-product-img").innerHTML = getProductImageMarkup(prod);
+    document.getElementById("popup-product-cat").innerText = prod.category;
+    document.getElementById("popup-product-gender").innerText = prod.gender;
+    document.getElementById("popup-product-name").innerText = prod.name;
+    document.getElementById("popup-product-desc").innerText = prod.desc;
+
+    // Build size selector buttons
     const sizesContainer = document.getElementById("popup-size-options");
-
-    if (!popupImg || !popupCat || !popupName || !popupPrice || !popupDesc || !popupQtyDisplay || !popupSelectedSize || !modal || !sizesContainer || !stockBadge || !stockDesc) {
-        return;
-    }
-
-    // Render Modal Content
-    popupImg.innerHTML = getProductImageMarkup(prod);
-    popupCat.innerText = prod.category;
-    popupName.innerText = prod.name;
-    popupPrice.innerText = `₱${prod.price.toLocaleString(undefined, {minimumFractionDigits:2})}`;
-    popupDesc.innerText = prod.desc;
-    popupQtyDisplay.innerText = "1";
-
-    if (prod.stock === 0) {
-        stockBadge.innerText = "OUT OF STOCK";
-        stockBadge.className = "badge badge-danger";
-        stockDesc.innerText = "Available for pre-order reservations only.";
-    } else if (prod.stock <= 15) {
-        stockBadge.innerText = "LOW STOCK";
-        stockBadge.className = "badge badge-warning";
-        stockDesc.innerText = `Only ${prod.stock} items remaining in Bookstore.`;
-    } else {
-        stockBadge.innerText = "IN STOCK";
-        stockBadge.className = "badge badge-success";
-        stockDesc.innerText = "Sufficient stocks available for immediate pickup.";
-    }
-
-    // Size option buttons
     sizesContainer.innerHTML = "";
-    prod.sizes.forEach(sz => {
-        const activeClass = sz === AppState.popupSelectedSize ? "active" : "";
-        sizesContainer.innerHTML += `<button class="size-btn ${activeClass}" onclick="selectPopupSize('${sz}', this)">${sz}</button>`;
+    sizeKeys.forEach(sz => {
+        const isActive = sz === AppState.popupSelectedSize ? "active" : "";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `size-btn ${isActive}`;
+        btn.style.minWidth = "56px";
+        btn.innerText = sz;
+        btn.onclick = () => selectPopupSize(sz, btn);
+        sizesContainer.appendChild(btn);
     });
-    popupSelectedSize.innerText = AppState.popupSelectedSize;
 
-    if (AppState.wishlist.includes(prod.id)) {
-        wishlistHeart.classList.add("active");
-        wishlistHeart.style.color = "var(--danger)";
-    } else {
-        wishlistHeart.classList.remove("active");
-        wishlistHeart.style.color = "";
-    }
+    updatePopupSizeStockDisplay();
+    updatePopupHeartUI();
 
-    modal.classList.add("active");
+    document.getElementById("product-details-modal").classList.add("active");
 }
 
 function closeProductModal() {
     document.getElementById("product-details-modal").classList.remove("active");
-    AppState.popupProduct = null;
+    AppState.popupProductId = null;
 }
 
-function selectPopupSize(size, element) {
+function handleModalBackdropClick(event, modalId) {
+    if (event.target.id === modalId) {
+        closeProductModal();
+    }
+}
+
+function selectPopupSize(size, buttonEl) {
     AppState.popupSelectedSize = size;
-    document.getElementById("popup-selected-size").innerText = size;
-    
-    // Toggle active classes on siblings
-    const btns = element.parentElement.querySelectorAll(".size-btn");
-    btns.forEach(b => b.classList.remove("active"));
-    element.classList.add("active");
+    document.querySelectorAll("#popup-size-options .size-btn").forEach(b => b.classList.remove("active"));
+    if (buttonEl) buttonEl.classList.add("active");
+    updatePopupSizeStockDisplay();
 }
 
-function adjustPopupQty(offset) {
-    if (!AppState.popupProduct) return;
-    
-    const newQty = AppState.popupQty + offset;
-    if (newQty < 1) return;
-    
-    if (AppState.popupProduct.stock > 0 && newQty > AppState.popupProduct.stock) {
-        showNotification(`Cannot exceed bookstore stock limits of ${AppState.popupProduct.stock} items.`, "warning");
-        return;
-    }
-    
-    AppState.popupQty = newQty;
-    document.getElementById("popup-qty-display").innerText = newQty;
-}
-
-function addPopupProductToCart() {
-    const prod = AppState.popupProduct;
+function updatePopupSizeStockDisplay() {
+    const prod = PRODUCTS_DB.find(p => p.id === AppState.popupProductId);
     if (!prod) return;
-    
-    if (prod.stock === 0) {
-        showNotification("Item is currently out of stock.", "danger");
-        return;
-    }
-    
-    addToCart(prod.id, AppState.popupQty, AppState.popupSelectedSize);
-    closeProductModal();
-}
 
-function togglePopupProductWishlist() {
-    const prod = AppState.popupProduct;
-    if (!prod) return;
-    
-    toggleProductWishlist(prod.id);
-    
-    const wishlistHeart = document.getElementById("popup-wishlist-heart");
-    if (AppState.wishlist.includes(prod.id)) {
-        wishlistHeart.classList.add("active");
-        wishlistHeart.style.color = "var(--danger)";
+    const size = AppState.popupSelectedSize;
+    const qty = prod.sizes[size] || 0;
+    const info = getStockStatusInfo(qty);
+
+    document.getElementById("popup-selected-size-stock").innerText = `${size} - ${qty} pcs`;
+    const badge = document.getElementById("popup-product-stock");
+    badge.innerText = info.label;
+    badge.className = `badge ${info.badgeClass}`;
+
+    const stockDesc = document.getElementById("popup-product-stock-desc");
+    if (qty === 0) {
+        stockDesc.innerText = `Size ${size} is currently out of stock at STI Ortigas-Cainta Proware.`;
+    } else if (qty <= LOW_STOCK_THRESHOLD) {
+        stockDesc.innerText = `Only ${qty} pcs left for size ${size}. Visit the Proware counter soon.`;
     } else {
-        wishlistHeart.classList.remove("active");
-        wishlistHeart.style.color = "";
+        stockDesc.innerText = `${qty} pcs available for size ${size} at the Proware counter.`;
     }
 }
 
-function handleProductImageUpload(event) {
-    const file = event.target.files && event.target.files[0];
-    const product = AppState.popupProduct;
-    if (!file || !product) return;
+function updatePopupHeartUI() {
+    const btn = document.getElementById("popup-saved-heart");
+    if (!btn || !AppState.popupProductId) return;
 
-    const reader = new FileReader();
-    reader.onload = () => {
-        product.image = reader.result;
-        persistUploadedProductImages();
-        renderShopProducts();
-        renderHomeFeaturedProducts();
-        openProductModal(product.id);
-        event.target.value = "";
-    };
-    reader.readAsDataURL(file);
+    const isSaved = AppState.savedItems.includes(AppState.popupProductId);
+    btn.classList.toggle("active", isSaved);
+    btn.style.color = isSaved ? "var(--danger)" : "";
 }
 
-// ==========================================================================
-// WISHLIST MECHANICS & EMPTY VIEWS
-// ==========================================================================
-function toggleProductWishlist(prodId, event) {
-    if (event) event.stopPropagation(); // prevent modal opening if clicked on grid
-    
-    const index = AppState.wishlist.indexOf(prodId);
+function togglePopupSavedItem() {
+    if (!AppState.popupProductId) return;
+    toggleSavedItem(AppState.popupProductId);
+    updatePopupHeartUI();
+}
+
+// Saved / Watchlist items
+function toggleSavedItem(prodId, event) {
+    if (event) event.stopPropagation();
+
+    const index = AppState.savedItems.indexOf(prodId);
     if (index === -1) {
-        AppState.wishlist.push(prodId);
-        showNotification("Added item to student wishlist.", "success");
+        AppState.savedItems.push(prodId);
+        showNotification("Saved item to your watchlist.", "success");
     } else {
-        AppState.wishlist.splice(index, 1);
-        showNotification("Removed item from wishlist.", "info");
+        AppState.savedItems.splice(index, 1);
+        showNotification("Removed item from watchlist.", "info");
     }
-    
-    persistData("wishlist");
-    updateWishlistUI();
-    
-    // Refresh shop lists to update active heart classes
-    if (AppState.currentView === "shop") renderShopProducts();
-    if (AppState.currentView === "home") renderHomeFeaturedProducts();
+
+    saveUserScopedData("stips_saved_items", AppState.savedItems);
+    updateSavedUI();
+    renderHomeFeaturedProducts();
+    renderStockProducts();
 }
 
-function updateWishlistUI() {
-    const count = AppState.wishlist.length;
-    document.getElementById("wishlist-count").innerText = count;
-    document.getElementById("wishlist-badge-qty").innerText = `${count} items`;
-    
-    const dropdown = document.getElementById("wishlist-dropdown-items");
-    dropdown.innerHTML = "";
-    
+function updateSavedUI() {
+    const count = AppState.savedItems.length;
+    document.getElementById("saved-count").innerText = count;
+    document.getElementById("saved-badge-qty").innerText = `${count} items`;
+
+    const list = document.getElementById("saved-dropdown-items");
+    list.innerHTML = "";
+
     if (count === 0) {
-        dropdown.innerHTML = `
-            <div class="empty-state" style="padding:1rem;">
-                <p style="font-weight:600; color:var(--text-muted);">No saved items yet</p>
-                <p style="font-size:0.75rem;">Save shirts and caps here for quick access later.</p>
+        list.innerHTML = `
+            <div class="empty-state" style="padding: 1rem;">
+                <p style="font-weight: 600; color: var(--text-muted);">No saved items yet</p>
+                <p style="font-size: 0.78rem; color: var(--text-secondary);">Tap the heart on any uniform to track its stock.</p>
             </div>
         `;
         return;
     }
-    
-    AppState.wishlist.forEach(prodId => {
-        const prod = PRODUCTS_DB.find(p => p.id === prodId);
+
+    AppState.savedItems.forEach(id => {
+        const prod = PRODUCTS_DB.find(p => p.id === id);
         if (!prod) return;
-        
-        dropdown.innerHTML += `
+        const statusInfo = getProductDisplayStatus(prod);
+
+        list.innerHTML += `
             <div class="dropdown-item-row">
-                <div class="dropdown-item-img">${prod.svg}</div>
+                <div class="dropdown-item-img">${getProductImageMarkup(prod)}</div>
                 <div class="dropdown-item-meta">
                     <h5>${prod.name}</h5>
-                    <p>₱${prod.price.toLocaleString()}</p>
+                    <p>${statusInfo.label} (${statusInfo.qty} total pcs)</p>
                 </div>
-                <button class="btn btn-outline" style="padding:0.25rem 0.5rem; font-size:0.75rem;" onclick="handleQuickBuy('${prod.id}')">Buy</button>
-                <button class="cart-trash-btn" onclick="toggleProductWishlist('${prod.id}')">✕</button>
+                <button class="btn btn-outline" style="padding:0.25rem 0.55rem; font-size:0.75rem;" onclick="openProductModal('${prod.id}'); toggleDropdown();">Check</button>
+                <button class="cart-trash-btn" onclick="toggleSavedItem('${prod.id}')" aria-label="Remove">&times;</button>
             </div>
         `;
     });
 }
 
-// ==========================================================================
-// SHOPPING CART CONTROLLER & RENDER SYSTEMS
-// ==========================================================================
-function addToCart(prodId, qty = 1, size = "M") {
+// Size Recommendation Calculator + Live Stock Check
+function updateHeightFeetPreview() {
+    const cm = Number(document.getElementById("rec-height").value) || 168;
+    const totalInches = Math.round(cm / 2.54);
+    const feet = Math.floor(totalInches / 12);
+    const inches = totalInches % 12;
+    document.getElementById("rec-height-ft").innerText = `Approx. ${feet}'${inches}"`;
+}
+
+function calculateSizeRecommendation() {
+    const height = Number(document.getElementById("rec-height").value) || 168;
+    const weight = Number(document.getElementById("rec-weight").value) || 62;
+    const gender = document.getElementById("rec-gender").value;
+    const fit = document.getElementById("rec-fit").value;
+    const category = document.getElementById("rec-item").value;
+
+    // Score height and weight against standard STI size tiers
+    const sizesOrder = ["XS", "S", "M", "L", "XL", "2XL"];
+
+    let heightScore = 0;
+    if (height >= 186) heightScore = 5;
+    else if (height >= 180) heightScore = 4;
+    else if (height >= 173) heightScore = 3;
+    else if (height >= 165) heightScore = 2;
+    else if (height >= 158) heightScore = 1;
+
+    let weightScore = 0;
+    if (weight >= 93) weightScore = 5;
+    else if (weight >= 81) weightScore = 4;
+    else if (weight >= 69) weightScore = 3;
+    else if (weight >= 59) weightScore = 2;
+    else if (weight >= 50) weightScore = 1;
+
+    let finalIndex = Math.round((heightScore + weightScore) / 2);
+    if (weightScore > heightScore) finalIndex = weightScore;
+    if (fit === "loose" && finalIndex < sizesOrder.length - 1) finalIndex += 1;
+
+    const recommendedSize = sizesOrder[Math.min(sizesOrder.length - 1, Math.max(0, finalIndex))];
+
+    // Match products from selected category & gender
+    const matchingProducts = PRODUCTS_DB.filter(prod => {
+        if (prod.category !== category) return false;
+        if (prod.gender !== "Unisex" && gender !== "Unisex" && prod.gender !== gender) return false;
+        return true;
+    });
+
+    const matchesHtml = matchingProducts.map(prod => {
+        const availableQty = prod.sizes[recommendedSize];
+        const qtyDisplay = availableQty === undefined ? 0 : availableQty;
+        const info = getStockStatusInfo(qtyDisplay);
+
+        return `
+            <div class="flex justify-between align-center" style="padding: 0.65rem 0.85rem; background:#FFF; border:1px solid var(--border-color); border-radius:var(--radius-sm); margin-top:0.5rem;">
+                <div>
+                    <strong style="font-size:0.9rem;">${prod.name}</strong>
+                    <div style="font-size:0.78rem; color:var(--text-secondary);">Size ${recommendedSize}: ${qtyDisplay} pcs available</div>
+                </div>
+                <div class="flex align-center gap-1">
+                    <span class="badge ${info.badgeClass}">${info.label}</span>
+                    <button type="button" class="btn btn-outline" style="padding:0.25rem 0.6rem; font-size:0.75rem;" onclick="openProductModal('${prod.id}')">View</button>
+                </div>
+            </div>
+        `;
+    }).join("");
+
+    const resultBox = document.getElementById("size-rec-result");
+    resultBox.innerHTML = `
+        <div>
+            <span class="badge badge-gold" style="margin-bottom: 0.75rem;">RECOMMENDED SIZE</span>
+            <div class="flex align-center gap-3">
+                <div class="size-rec-badge">${recommendedSize}</div>
+                <div>
+                    <h3 style="color: var(--sti-blue); margin-bottom: 0.25rem;">Size ${recommendedSize} (${fit === "loose" ? "Relaxed Fit" : "Regular Fit"})</h3>
+                    <p style="font-size: 0.88rem; color: var(--text-secondary);">
+                        Based on ${height} cm height and ${weight} kg weight for ${gender} sizing.
+                    </p>
+                </div>
+            </div>
+
+            <div style="margin-top: 1.25rem;">
+                <h4 style="font-size: 0.9rem; color: var(--sti-blue); margin-bottom: 0.25rem;">Live Stock for Size ${recommendedSize}</h4>
+                ${matchesHtml || '<p style="font-size:0.85rem; color:var(--text-secondary);">Check the Stock Checker page for all matching items.</p>'}
+            </div>
+        </div>
+    `;
+}
+
+// Staff Inventory Manager (Edit Stock + Stock Reports)
+function renderInventoryManager() {
+    const kpiContainer = document.getElementById("inventory-kpi-grid");
+    const listContainer = document.getElementById("inventory-manager-list");
+    const reminderBox = document.getElementById("staff-reminder-box");
+    const periodSelect = document.getElementById("report-period-select");
+    if (!kpiContainer || !listContainer || !reminderBox) return;
+
+    const reportPeriod = periodSelect ? periodSelect.value : "Daily";
+
+    let totalUnits = 0;
+    let lowAlerts = [];
+    let outAlerts = [];
+
+    PRODUCTS_DB.forEach(prod => {
+        Object.entries(prod.sizes).forEach(([sz, qty]) => {
+            totalUnits += qty;
+            if (qty === 0) outAlerts.push(`${prod.name} (${sz})`);
+            else if (qty <= LOW_STOCK_THRESHOLD) lowAlerts.push(`${prod.name} (${sz}: ${qty})`);
+        });
+    });
+
+    reminderBox.innerHTML = `
+        <div class="flex justify-between align-center wrap gap-2">
+            <div>
+                <h4 style="color: var(--sti-blue); margin-bottom: 0.25rem;">Staff Stock Update Reminder (${reportPeriod} View)</h4>
+                <p style="font-size: 0.88rem; color: var(--text-secondary);">
+                    <strong>${outAlerts.length} out-of-stock</strong> and <strong>${lowAlerts.length} low-stock</strong> sizes need attention.
+                    ${outAlerts.length ? "Restock priority: " + outAlerts.slice(0, 3).join(", ") : "All sizes currently have stock!"}
+                </p>
+            </div>
+            <span class="badge badge-gold">STI Ortigas-Cainta</span>
+        </div>
+    `;
+
+    kpiContainer.innerHTML = `
+        <div class="card text-center">
+            <div style="font-size: 0.78rem; font-weight: 700; color: var(--text-muted);">TOTAL ITEMS TRACKED</div>
+            <div style="font-size: 1.8rem; font-weight: 800; color: var(--sti-blue);">${PRODUCTS_DB.length}</div>
+        </div>
+        <div class="card text-center">
+            <div style="font-size: 0.78rem; font-weight: 700; color: var(--text-muted);">TOTAL UNITS ON HAND</div>
+            <div style="font-size: 1.8rem; font-weight: 800; color: var(--success);">${totalUnits}</div>
+        </div>
+        <div class="card text-center">
+            <div style="font-size: 0.78rem; font-weight: 700; color: var(--text-muted);">LOW STOCK SIZES</div>
+            <div style="font-size: 1.8rem; font-weight: 800; color: var(--warning);">${lowAlerts.length}</div>
+        </div>
+        <div class="card text-center">
+            <div style="font-size: 0.78rem; font-weight: 700; color: var(--text-muted);">OUT OF STOCK SIZES</div>
+            <div style="font-size: 1.8rem; font-weight: 800; color: var(--danger);">${outAlerts.length}</div>
+        </div>
+    `;
+
+    listContainer.innerHTML = "";
+    PRODUCTS_DB.forEach(prod => {
+        const total = getProductTotalStock(prod);
+        const sizeControlsHtml = Object.entries(prod.sizes).map(([sz, qty]) => `
+            <div class="stock-stepper">
+                <span style="font-size:0.78rem; font-weight:700; color:var(--sti-blue); min-width:26px;">${sz}</span>
+                <button type="button" class="stock-stepper-btn" onclick="updateProductSizeStock('${prod.id}', '${sz}', ${qty - 1})">-</button>
+                <input type="number" class="stock-stepper-input" min="0" value="${qty}" onchange="updateProductSizeStock('${prod.id}', '${sz}', this.value)">
+                <button type="button" class="stock-stepper-btn" onclick="updateProductSizeStock('${prod.id}', '${sz}', ${qty + 1})">+</button>
+            </div>
+        `).join("");
+
+        listContainer.innerHTML += `
+            <div class="inventory-row">
+                <div class="inventory-thumb">${getProductImageMarkup(prod)}</div>
+                <div>
+                    <div>
+                        <h4 style="font-size: 1rem; color: var(--sti-blue);">${prod.name}</h4>
+                        <span style="font-size: 0.78rem; color: var(--text-secondary);">Category: ${prod.category.toUpperCase()} &bull; Gender: ${prod.gender} &bull; Total: <strong>${total} pcs</strong></span>
+                    </div>
+                    <div class="inventory-sizes-grid">
+                        ${sizeControlsHtml}
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+}
+
+function updateProductSizeStock(prodId, sizeKey, newValue) {
     const prod = PRODUCTS_DB.find(p => p.id === prodId);
     if (!prod) return;
-    
-    // Check if duplicate item with same size already exists
-    const existing = AppState.cart.find(item => item.id === prodId && item.size === size);
-    
-    if (existing) {
-        const newQty = existing.qty + qty;
-        if (prod.stock > 0 && newQty > prod.stock) {
-            showNotification(`Cannot exceed bookstore stock limits. Quantity capped at ${prod.stock}.`, "warning");
-            existing.qty = prod.stock;
-        } else {
-            existing.qty = newQty;
-            showNotification(`Updated item quantity in cart.`, "success");
-        }
-    } else {
-        AppState.cart.push({
-            id: prodId,
-            name: prod.name,
-            price: prod.price,
-            size: size,
-            qty: qty,
-            category: prod.category
-        });
-        showNotification("Added merchandise to cart.", "success");
-    }
-    
-    persistData("cart");
-    updateCartUI();
-}
 
-function handleQuickBuy(prodId) {
-    const prod = PRODUCTS_DB.find(p => p.id === prodId);
-    if (prod && prod.stock > 0) {
-        addToCart(prodId, 1, prod.sizes[0] || "M");
-        switchPage("cart");
+    const cleanQty = Math.max(0, parseInt(newValue, 10) || 0);
+    prod.sizes[sizeKey] = cleanQty;
+    saveInventoryToStorage();
+
+    renderHomeSummary();
+    renderHomeFeaturedProducts();
+    renderStockProducts();
+    renderInventoryManager();
+
+    if (cleanQty <= LOW_STOCK_THRESHOLD) {
+        pushNotification(`Stock Alert: ${prod.name} (${sizeKey}) updated to ${cleanQty} pcs.`);
     }
 }
 
-function updateCartUI() {
-    const cartCount = AppState.cart.reduce((acc, curr) => acc + curr.qty, 0);
-    document.getElementById("cart-count").innerText = cartCount;
-    document.getElementById("cart-badge-qty").innerText = `${AppState.cart.length} items`;
-    
-    // Recompute total calculations
-    const cartSubtotal = AppState.cart.reduce((acc, curr) => acc + (curr.price * curr.qty), 0);
-    
-    // Update labels
-    document.getElementById("cart-dropdown-total").innerText = `₱${cartSubtotal.toLocaleString(undefined, {minimumFractionDigits:2})}`;
-    document.getElementById("cart-calc-subtotal").innerText = `₱${cartSubtotal.toLocaleString(undefined, {minimumFractionDigits:2})}`;
-    document.getElementById("cart-calc-total").innerText = `₱${cartSubtotal.toLocaleString(undefined, {minimumFractionDigits:2})}`;
-    document.getElementById("checkout-calc-total").innerText = `₱${cartSubtotal.toLocaleString(undefined, {minimumFractionDigits:2})}`;
-    
-    // Wishlist syncing
-    updateWishlistUI();
-    
-    // Draw Cart Dropdown Widgets
-    const dropdownList = document.getElementById("cart-dropdown-items");
-    dropdownList.innerHTML = "";
-    
-    if (AppState.cart.length === 0) {
-        dropdownList.innerHTML = `
-            <div class="empty-state" style="padding:1rem;">
-                <p style="font-weight:600; color:var(--text-muted);">Your cart is empty</p>
-                <p style="font-size:0.75rem;">Explore uniform merch to load items.</p>
-            </div>
-        `;
-    } else {
-        AppState.cart.forEach((item, idx) => {
-            const prodRef = PRODUCTS_DB.find(p => p.id === item.id);
-            dropdownList.innerHTML += `
-                <div class="dropdown-item-row">
-                    <div class="dropdown-item-img">${prodRef.svg}</div>
-                    <div class="dropdown-item-meta">
-                        <h5>${item.name} (${item.size})</h5>
-                        <p>${item.qty}x - ₱${(item.price * item.qty).toLocaleString()}</p>
-                    </div>
-                    <button class="cart-trash-btn" onclick="removeFromCart(${idx})">✕</button>
-                </div>
-            `;
-        });
-    }
-    
-    // Draw Main Cart Page lists
-    const mainCartContainer = document.getElementById("cart-items-list-container");
-    mainCartContainer.innerHTML = "";
-    
-    if (AppState.cart.length === 0) {
-        mainCartContainer.innerHTML = `
-            <div class="empty-state card">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
-                <h4>Your cart is empty</h4>
-                <p>You haven't saved any uniforms, jackets, or accessories to checkout yet. Settle your assessments or explore products.</p>
-                <button class="btn btn-primary" onclick="switchPage('shop')">Start Browsing Merchandise</button>
-            </div>
-        `;
-    } else {
-        AppState.cart.forEach((item, idx) => {
-            const prodRef = PRODUCTS_DB.find(p => p.id === item.id);
-            mainCartContainer.innerHTML += `
-                <div class="cart-item-row">
-                    <input type="checkbox" class="cart-item-check" checked style="pointer-events: none;">
-                    
-                    <div class="cart-item-img">${prodRef.svg}</div>
-                    
-                    <div class="cart-item-meta">
-                        <h4>${item.name}</h4>
-                        <p>Category: ${item.category.toUpperCase()} | Selected Size: <strong>${item.size}</strong></p>
-                    </div>
-                    
-                    <div class="qty-input-group" style="scale:0.95;">
-                        <button class="qty-btn" onclick="modifyCartQty(${idx}, -1)">-</button>
-                        <span class="qty-display">${item.qty}</span>
-                        <button class="qty-btn" onclick="modifyCartQty(${idx}, 1)">+</button>
-                    </div>
-                    
-                    <div class="cart-item-total">
-                        ₱${(item.price * item.qty).toLocaleString(undefined, {minimumFractionDigits:2})}
-                    </div>
-                    
-                    <div class="cart-trash-btn" onclick="removeFromCart(${idx})" style="padding: 0.5rem;">✕</div>
-                </div>
-            `;
-        });
-    }
-    
-    // Draw checkout checklist items summaries
-    const checkSummaryList = document.getElementById("checkout-items-summary-list");
-    checkSummaryList.innerHTML = "";
-    
-    AppState.cart.forEach(item => {
-        const prodRef = PRODUCTS_DB.find(p => p.id === item.id);
-        checkSummaryList.innerHTML += `
-            <div class="dropdown-item-row">
-                <div class="dropdown-item-img">${prodRef.svg}</div>
-                <div class="dropdown-item-meta">
-                    <h5 style="font-size:0.9rem;">${item.name} (${item.size})</h5>
-                    <p style="color: var(--sti-blue); font-weight:600;">Qty: ${item.qty}x | ₱${(item.price * item.qty).toLocaleString()}</p>
-                </div>
-            </div>
-        `;
-    });
+function resetAllStockDefaults() {
+    PRODUCTS_DB = cloneProducts(DEFAULT_PRODUCTS);
+    localStorage.removeItem("stips_inventory_sizes");
+    renderAllViews();
+    showNotification("Reset stock counts to defaults.", "info");
 }
 
-function modifyCartQty(idx, offset) {
-    if (!AppState.cart[idx]) return;
-    
-    const item = AppState.cart[idx];
-    const prodRef = PRODUCTS_DB.find(p => p.id === item.id);
-    
-    const newQty = item.qty + offset;
-    if (newQty < 1) return;
-    
-    if (prodRef.stock > 0 && newQty > prodRef.stock) {
-        showNotification(`Bookstore stock limits reached for this size.`, "warning");
-        return;
-    }
-    
-    item.qty = newQty;
-    persistData("cart");
-    updateCartUI();
+function printStockReport() {
+    window.print();
 }
 
-function removeFromCart(idx) {
-    AppState.cart.splice(idx, 1);
-    persistData("cart");
-    updateCartUI();
-    showNotification("Removed item from cart.", "info");
-}
-
-function clearCart() {
-    AppState.cart = [];
-    persistData("cart");
-    updateCartUI();
-    showNotification("Cleared shopping cart.", "warning");
-}
-
-// ==========================================================================
-// SECURE CHECKOUT & ORDER HISTORY TRACKER
-// ==========================================================================
-function submitOrder() {
-    if (AppState.cart.length === 0) {
-        showNotification("Your cart is empty! Cannot submit order.", "danger");
-        return;
-    }
-    
-    const fName = document.getElementById("ch-first-name").value.trim();
-    const lName = document.getElementById("ch-last-name").value.trim();
-    const email = document.getElementById("ch-email").value.trim();
-    
-    if (!fName || !lName || !email) {
-        showNotification("Please complete all student billing form details.", "warning");
-        return;
-    }
-    
-    const totalOrderCost = AppState.cart.reduce((acc, curr) => acc + (curr.price * curr.qty), 0);
-    const today = new Date();
-    const orderId = `STI-${Math.floor(100000 + Math.random() * 900000)}`;
-    const pickupDate = new Date();
-    pickupDate.setDate(today.getDate() + 3); // 3 days after
-    
-    const formattedPickup = pickupDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
-    
-    const newOrder = {
-        id: orderId,
-        date: today.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }),
-        items: [...AppState.cart],
-        total: totalOrderCost,
-        pickupDate: formattedPickup,
-        status: "Pending", // States: Pending, Ready, Claimed
-        student: {
-            name: `${fName} ${lName}`,
-            email: email,
-            id: AppState.currentUser.id,
-            section: AppState.currentUser.section
-        }
-    };
-    
-    // Add to orders DB
-    AppState.orders.unshift(newOrder);
-    persistData("orders");
-    
-    // Send background notification
-    pushNotification(`Order Settle: Order ticket ${orderId} created successfully. Settle status is pending.`);
-    
-    // Clear shopping cart
-    AppState.cart = [];
-    persistData("cart");
-    updateCartUI();
-    
-    // Settle tracker views
-    renderOrders();
-    switchPage("orders");
-    showNotification(`Merch Order ${orderId} placed! Claim at Bookstore.`, "success");
-    
-    // --- MOCK AUTO FULFILLMENT TRIGGER (50% Interactive Automation) ---
-    // Simulate Bookstore workers marking order "Ready for Pickup" after 6 seconds!
-    setTimeout(() => {
-        const targetOrder = AppState.orders.find(o => o.id === orderId);
-        if (targetOrder && targetOrder.status === "Pending") {
-            targetOrder.status = "Ready";
-            persistData("orders");
-            renderOrders();
-            pushNotification(`Fulfillment Update: Order ${orderId} is now READY FOR PICKUP at Ground Floor Bookstore!`);
-            showNotification(`Order ${orderId} is now READY FOR PICKUP!`, "success");
-        }
-    }, 6000);
-}
-
-function renderOrders(filterStatus = "all") {
-    const container = document.getElementById("orders-list-container");
-    container.innerHTML = "";
-    
-    let filteredOrders = AppState.orders;
-    if (filterStatus !== "all") {
-        filteredOrders = AppState.orders.filter(o => o.status === filterStatus);
-    }
-    
-    if (filteredOrders.length === 0) {
-        container.innerHTML = `
-            <div class="empty-state card">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-                <h4>No matching order tickets found</h4>
-                <p>Settle your uniforms shopping basket or check another status tab to view orders.</p>
-            </div>
-        `;
-        return;
-    }
-    
-    filteredOrders.forEach(order => {
-        let statusBadgeClass = "badge-blue";
-        if (order.status === "Ready") statusBadgeClass = "badge-success";
-        if (order.status === "Claimed") statusBadgeClass = "badge-gold";
-        
-        let cancelBtnHtml = "";
-        if (order.status === "Pending") {
-            cancelBtnHtml = `<button class="btn btn-outline btn-dark" style="padding:0.4rem 1rem; font-size:0.85rem;" onclick="cancelPendingOrder('${order.id}')">Cancel Order</button>`;
-        } else if (order.status === "Ready") {
-            // Provide simulation trigger to claim
-            cancelBtnHtml = `<button class="btn btn-secondary" style="padding:0.4rem 1rem; font-size:0.85rem;" onclick="simulateClaimOrder('${order.id}')">Claimed Settle (Sim)</button>`;
-        }
-        
-        // Timeline stages highlight
-        let step1 = "completed"; // ordered is always completed
-        let step2 = order.status === "Ready" || order.status === "Claimed" ? "completed" : "current";
-        let step3 = order.status === "Claimed" ? "completed" : (order.status === "Ready" ? "current" : "");
-        let step4 = order.status === "Claimed" ? "current" : "";
-        
-        // Draw item listings
-        let itemsHtml = "";
-        order.items.forEach(item => {
-            const refProd = PRODUCTS_DB.find(p => p.id === item.id);
-            itemsHtml += `
-                <div class="order-summary-item">
-                    <div class="order-item-img">${refProd.svg}</div>
-                    <div class="order-item-meta">
-                        <div class="order-item-title">${item.name} (${item.size})</div>
-                        <div class="order-item-qty">Qty: ${item.qty}x | Price: ₱${(item.price * item.qty).toLocaleString()}</div>
-                    </div>
-                </div>
-            `;
-        });
-        
-        container.innerHTML += `
-            <div class="order-card card">
-                <div class="order-card-header">
-                    <div>
-                        <span class="order-id-meta">Order Ticket #${order.id}</span>
-                        <span class="order-date-meta"> | Placed Date: ${order.date}</span>
-                    </div>
-                    <span class="badge ${statusBadgeClass}">${order.status === 'Ready' ? 'Ready to Claim' : order.status}</span>
-                </div>
-                
-                <div class="order-card-body">
-                    <div class="order-details-grid">
-                        <div class="order-items-summary">
-                            ${itemsHtml}
-                        </div>
-                        
-                        <div class="order-actions-panel text-center">
-                            <span style="font-size:0.8rem; color:var(--text-muted); font-weight:600; text-transform:uppercase;">Grand Settle Total</span>
-                            <h3 style="font-size:1.6rem; color:var(--sti-blue); font-weight:800;">₱${order.total.toLocaleString(undefined, {minimumFractionDigits:2})}</h3>
-                            
-                            <div style="margin-top:0.75rem; display:flex; flex-direction:column; gap:0.5rem;">
-                                ${cancelBtnHtml}
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <!-- Visual Timeline Tracker -->
-                    <div class="order-status-timeline">
-                        <div class="timeline-step ${step1}">
-                            <div class="timeline-dot">✓</div>
-                            <span class="timeline-label">Ordered</span>
-                        </div>
-                        <div class="timeline-step ${step2}">
-                            <div class="timeline-dot">⚙</div>
-                            <span class="timeline-label">Processing</span>
-                        </div>
-                        <div class="timeline-step ${step3}">
-                            <div class="timeline-dot">📦</div>
-                            <span class="timeline-label">Ready for Pickup</span>
-                        </div>
-                        <div class="timeline-step ${step4}">
-                            <div class="timeline-dot">★</div>
-                            <span class="timeline-label">Claimed</span>
-                        </div>
-                    </div>
-                    
-                    <div style="margin-top: 1.5rem; text-align: center; font-size: 0.85rem; color:var(--text-secondary); background-color:var(--bg-primary); padding:0.6rem; border-radius:var(--radius-sm);">
-                        <strong>Bookstore Instructions:</strong> ${order.status === 'Pending' ? 'Bookstore operators are consolidating your uniforms package.' : (order.status === 'Ready' ? 'Your package is ready! Visit ground floor Annex Building Bookstore. Claim code: <strong>' + order.id + '</strong>' : 'Order successfully claimed. Receipt settled.')}
-                    </div>
-                </div>
-            </div>
-        `;
-    });
-}
-
-function filterOrders(status, element) {
-    const tabs = document.querySelectorAll(".order-tab-btn");
-    tabs.forEach(t => t.classList.remove("active"));
-    element.classList.add("active");
-    
-    renderOrders(status);
-}
-
-function cancelPendingOrder(orderId) {
-    const idx = AppState.orders.findIndex(o => o.id === orderId);
-    if (idx === -1) return;
-    
-    AppState.orders.splice(idx, 1);
-    persistData("orders");
-    renderOrders();
-    showNotification(`Merch Order ticket ${orderId} successfully canceled.`, "warning");
-}
-
-function simulateClaimOrder(orderId) {
-    const order = AppState.orders.find(o => o.id === orderId);
-    if (!order) return;
-    
-    order.status = "Claimed";
-    persistData("orders");
-    renderOrders();
-    pushNotification(`Bookstore Claim: Order ${orderId} successfully claimed by ${order.student.name}.`);
-    showNotification(`Bookstore operator registered claim. Receipt printed!`, "success");
-}
-
-// ==========================================================================
-// FAQ ACCORDION ENGINE
-// ==========================================================================
+// FAQ Accordion
 function renderFAQs() {
     const container = document.getElementById("faq-accordion-list");
     container.innerHTML = "";
-    
+
     FAQS_DB.forEach((faq, idx) => {
         container.innerHTML += `
             <div class="faq-item" id="faq-${idx}">
@@ -1616,83 +1290,63 @@ function renderFAQs() {
 function toggleFAQ(idx) {
     const item = document.getElementById(`faq-${idx}`);
     if (!item) return;
-    
+
     const isActive = item.classList.contains("active");
-    
-    // Close other FAQs
-    const items = document.querySelectorAll(".faq-item");
-    items.forEach(i => i.classList.remove("active"));
-    
-    if (!isActive) {
-        item.classList.add("active");
-    }
+    document.querySelectorAll(".faq-item").forEach(el => el.classList.remove("active"));
+    if (!isActive) item.classList.add("active");
 }
 
 function handleFAQSearch(val) {
     const query = val.toLowerCase().trim();
-    const items = document.querySelectorAll(".faq-item");
-    
     FAQS_DB.forEach((faq, idx) => {
         const item = document.getElementById(`faq-${idx}`);
         if (!item) return;
-        
+
         if (faq.q.toLowerCase().includes(query) || faq.a.toLowerCase().includes(query)) {
             item.style.display = "block";
-            // Expand automatically if searching
-            if (query.length > 2) item.classList.add("active");
-            else item.classList.remove("active");
+            item.classList.toggle("active", query.length > 2);
         } else {
             item.style.display = "none";
         }
     });
 }
 
-// ==========================================================================
-// NOTIFICATIONS DROPDOWN PANEL AND WIDGETS
-// ==========================================================================
+// Header Dropdown Panels
 function toggleDropdown(panelId) {
-    const panels = ["dropdown-notifications", "dropdown-wishlist", "dropdown-cart", "dropdown-profile"];
-    
-    panels.forEach(p => {
-        const el = document.getElementById(p);
-        if (p === panelId) {
-            el.classList.toggle("active");
-        } else {
-            if (el) el.classList.remove("active");
-        }
+    const panels = ["dropdown-notifications", "dropdown-saved", "dropdown-profile"];
+    panels.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (id === panelId) el.classList.toggle("active");
+        else el.classList.remove("active");
     });
 }
 
-// Close dropdowns when clicking outside
-window.addEventListener("click", (e) => {
-    if (!e.target.closest(".nav-actions") && !e.target.closest(".header-dropdown-panel") && !e.target.closest(".wishlist-heart-btn") && !e.target.closest(".btn-secondary") && !e.target.closest(".btn-outline")) {
+window.addEventListener("click", (event) => {
+    if (!event.target.closest(".nav-actions") && !event.target.closest(".header-dropdown-panel")) {
         toggleDropdown();
     }
 });
 
+// Notifications Panel
 function renderNotifications() {
     const list = document.getElementById("notifications-list");
-    const countDot = document.getElementById("noti-dot");
-    
+    const dot = document.getElementById("noti-dot");
     list.innerHTML = "";
-    
+
     if (AppState.notifications.length === 0) {
-        countDot.style.display = "none";
-        list.innerHTML = `
-            <div style="padding:1rem; text-align:center; color:var(--text-muted); font-size:0.8rem;">
-                No unread notifications.
-            </div>
-        `;
+        dot.style.display = "none";
+        list.innerHTML = `<div style="padding:1rem; text-align:center; color:var(--text-muted); font-size:0.82rem;">No new alerts.</div>`;
         return;
     }
-    
-    countDot.style.display = "block";
+
+    dot.style.display = "block";
     AppState.notifications.forEach(noti => {
         list.innerHTML += `
-            <div class="dropdown-item-row" style="border-bottom: 1px dashed var(--border-color); padding: 0.5rem 0;">
-                <div class="dropdown-item-meta" style="padding-left:0.5rem;">
-                    <p style="font-size:0.8rem; font-weight:500; color:var(--text-primary);">${noti.text}</p>
-                    <span style="font-size:0.65rem; color:var(--text-muted);">${noti.date}</span>
+            <div class="dropdown-item-row">
+                <div class="dropdown-item-meta">
+                    <p style="font-size:0.82rem; color:var(--text-primary);">${noti.text}</p>
+                    <span style="font-size:0.68rem; color:var(--text-muted);">${noti.date}</span>
                 </div>
             </div>
         `;
@@ -1700,57 +1354,52 @@ function renderNotifications() {
 }
 
 function pushNotification(text) {
-    const today = new Date();
-    const timeStr = today.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    
+    const now = new Date();
+    const timeStr = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     AppState.notifications.unshift({
         id: `not-${Date.now()}`,
-        date: `${today.toLocaleDateString([], { month: 'short', day: '2-digit' })} ${timeStr}`,
-        text: text
+        date: timeStr,
+        text
     });
-    
-    persistData("notifications");
+    if (AppState.notifications.length > 10) AppState.notifications.pop();
+    saveUserScopedData("stips_notifications", AppState.notifications);
     renderNotifications();
 }
 
 function clearNotifications() {
     AppState.notifications = [];
-    persistData("notifications");
+    saveUserScopedData("stips_notifications", []);
     renderNotifications();
-    showNotification("Cleared all portal notifications.", "info");
 }
 
-// ==========================================================================
-// TOAST NOTIFICATIONS DRAWER
-// ==========================================================================
+// Floating Toast Notification
 function showNotification(message, type = "success") {
     const holder = document.getElementById("toast-holder");
+    if (!holder) return null;
+
     const toast = document.createElement("div");
-    
     toast.className = `toast ${type}`;
-    
-    let typeSymbol = "✓";
-    if (type === "warning") typeSymbol = "⚠";
-    if (type === "danger") typeSymbol = "✕";
-    if (type === "info") typeSymbol = "ℹ";
-    
-    toast.innerHTML = `
-        <span style="font-weight:900; font-size:1.1rem;">${typeSymbol}</span>
-        <span>${message}</span>
-    `;
-    
+
+    let symbol = "\u2713";
+    if (type === "warning") symbol = "!";
+    if (type === "danger") symbol = "\u00d7";
+    if (type === "info") symbol = "i";
+
+    const icon = document.createElement("span");
+    icon.style.cssText = "font-weight:900; font-size:1.05rem;";
+    icon.textContent = symbol;
+
+    const text = document.createElement("span");
+    text.textContent = String(message);
+
+    toast.append(icon, text);
     holder.appendChild(toast);
-    
-    // Trigger slide-in active style
-    setTimeout(() => {
-        toast.classList.add("active");
-    }, 50);
-    
-    // Expire toast after 4.5 seconds
+    setTimeout(() => toast.classList.add("active"), 40);
+
     setTimeout(() => {
         toast.classList.remove("active");
-        setTimeout(() => {
-            toast.remove();
-        }, 300);
-    }, 4500);
+        setTimeout(() => toast.remove(), 250);
+    }, 3500);
+
+    return toast;
 }
