@@ -4,6 +4,16 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>STIPS - STI Proware Stock Checker</title>
+    <script>
+      try {
+        const savedTheme = localStorage.getItem("stips_theme");
+        if (savedTheme === "dark" || savedTheme === "light") {
+          document.documentElement.dataset.theme = savedTheme;
+        }
+      } catch (error) {
+        console.warn("Could not restore the theme preference:", error);
+      }
+    </script>
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
@@ -21,18 +31,85 @@
 
     <!-- Login View -->
     <div id="login-view" class="page-view active login-view">
+      <button
+        type="button"
+        class="btn-icon theme-toggle login-theme-toggle"
+        id="login-theme-toggle"
+        title="Switch to dark theme"
+        aria-label="Switch to dark theme"
+        onclick="toggleTheme()"
+      >
+        <svg
+          class="theme-icon-moon"
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M20.9 13A8.5 8.5 0 0 1 11 3.1 8.5 8.5 0 1 0 20.9 13Z"></path>
+        </svg>
+        <svg
+          class="theme-icon-sun"
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path>
+        </svg>
+      </button>
       <div class="login-card grid grid-2">
         <!-- Left Welcome Banner -->
         <div class="login-banner">
           <div class="login-banner-text">
+            <span class="login-overline">STI ORTIGAS-CAINTA &bull; PROWARE</span>
             <div class="stips-wordmark">STIPS</div>
-            <p class="stips-tagline">Check Merchandise Stock</p>
+            <p class="stips-tagline">Check stock. Find your fit.</p>
             <p>
-              Check uniform availability, size stocks, and get personalized size
-              recommendations before visiting the STI Ortigas-Cainta Proware
-              Shop.
+              Know what is available before you visit the Proware counter.
             </p>
           </div>
+          <svg
+            class="login-rail-art"
+            viewBox="0 0 480 230"
+            role="presentation"
+            aria-hidden="true"
+          >
+            <path d="M34 29h412" fill="none" stroke="#FFD100" stroke-width="7" stroke-linecap="round" />
+            <path d="M65 29v179M416 29v179" fill="none" stroke="#9AB4D2" stroke-width="5" stroke-linecap="round" opacity=".7" />
+            <g class="login-garment-swing login-garment-pe">
+              <path d="M132 30c0-13 20-13 20 0v15" fill="none" stroke="#EAF2FC" stroke-width="3" stroke-linecap="round" />
+              <path d="M114 59l28-14 28 14-8 13-12-7v9h-16v-9l-12 7z" fill="none" stroke="#FFD100" stroke-width="3" stroke-linejoin="round" />
+              <path d="M119 70l-26 11-15 33 21 9 11-19-4 84h68l-4-84 11 19 21-9-15-33-26-11-16 17h-14z" fill="#1473C9" stroke="#DDEBFA" stroke-width="3" stroke-linejoin="round" />
+              <path d="M128 72l14 15 14-15M142 87v94" fill="none" stroke="#FFD100" stroke-width="3" />
+              <path d="M157 112h18v19h-18z" fill="#FFD100" />
+              <text x="160" y="125" fill="#103B70" font-size="8" font-family="Arial, sans-serif" font-weight="700">STI</text>
+            </g>
+            <g class="login-garment-swing login-garment-classic">
+              <path d="M277 30c0-13 20-13 20 0v15" fill="none" stroke="#EAF2FC" stroke-width="3" stroke-linecap="round" />
+              <path d="M259 59l28-14 28 14-8 13-12-7v9h-16v-9l-12 7z" fill="none" stroke="#FFD100" stroke-width="3" stroke-linejoin="round" />
+              <path d="M264 70l-26 11-15 33 21 9 11-19-4 84h68l-4-84 11 19 21-9-15-33-26-11-16 17h-14z" fill="#E9EDF3" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round" />
+              <path d="M273 72l14 15 14-15M287 87v94" fill="none" stroke="#0A397B" stroke-width="3" />
+              <path d="M302 112h18v19h-18z" fill="#0A397B" />
+              <text x="305" y="125" fill="#FFFFFF" font-size="8" font-family="Arial, sans-serif" font-weight="700">STI</text>
+            </g>
+          </svg>
+          <ul class="login-feature-list" aria-label="STIPS features">
+            <li><span aria-hidden="true">✓</span> Live stock</li>
+            <li><span aria-hidden="true">✓</span> Size guide</li>
+            <li><span aria-hidden="true">✓</span> Store info</li>
+          </ul>
           <div class="login-banner-footer">
             &copy; 2026 STIPS &bull; STI Ortigas-Cainta Proware
           </div>
@@ -41,6 +118,7 @@
         <!-- Right Login Form -->
         <div class="login-form-side">
           <div class="login-header">
+            <p class="login-form-eyebrow">YOUR PROWARE ACCOUNT</p>
             <h3 id="auth-heading">Welcome Back</h3>
             <p id="auth-description">
               Sign in to check stock and size availability.
@@ -53,6 +131,7 @@
               class="role-tab active"
               id="auth-mode-signin"
               role="tab"
+              aria-controls="login-form"
               aria-selected="true"
               onclick="setAuthMode('signin')"
             >
@@ -63,6 +142,7 @@
               class="role-tab"
               id="auth-mode-signup"
               role="tab"
+              aria-controls="login-form"
               aria-selected="false"
               onclick="setAuthMode('signup')"
             >
@@ -70,7 +150,7 @@
             </button>
           </div>
 
-          <form id="login-form" onsubmit="handleAuthSubmit(event)">
+          <form           id="login-form" onsubmit="handleAuthSubmit(event)">
             <div class="form-group" id="signup-name-group" hidden>
               <label for="auth-name">Full Name</label>
               <input
@@ -146,7 +226,6 @@
                 type="submit"
                 class="btn btn-primary w-full"
                 id="auth-submit"
-                style="height: 48px"
               >
                 Sign In
               </button>
@@ -157,7 +236,6 @@
                 <button
                   type="button"
                   class="btn microsoft-btn w-full"
-                  style="height: 48px"
                   onclick="handleMicrosoftLogin()"
                 >
                   <svg
@@ -220,8 +298,47 @@
               ></div>
             </div>
 
-            <!-- Header Icons: Notifications, Saved Items, User Profile -->
+            <!-- Header Controls: Theme, Notifications, Saved Items, User Profile -->
             <div class="nav-actions">
+              <button
+                type="button"
+                class="btn-icon theme-toggle"
+                id="theme-toggle"
+                title="Switch to dark theme"
+                aria-label="Switch to dark theme"
+                onclick="toggleTheme()"
+              >
+                <svg
+                  class="theme-icon-moon"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M20.9 13A8.5 8.5 0 0 1 11 3.1 8.5 8.5 0 1 0 20.9 13Z"></path>
+                </svg>
+                <svg
+                  class="theme-icon-sun"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="4"></circle>
+                  <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path>
+                </svg>
+              </button>
+
               <!-- Notifications Bell -->
               <div style="position: relative">
                 <button
@@ -477,15 +594,7 @@
               <!-- Slideshow Banner -->
               <div class="promo-slider">
                 <div
-                  class="slide active"
-                  style="
-                    background-image:
-                      linear-gradient(
-                        rgba(10, 57, 123, 0.85),
-                        rgba(10, 57, 123, 0.5)
-                      ),
-                      url(&quot;https://images.unsplash.com/photo-1541339907198-e08756dedf3f?q=80&w=800&auto=format&fit=crop&quot;);
-                  "
+                  class="slide active hero-uniform-slide"
                 >
                   <div class="slide-content">
                     <span class="badge badge-gold" style="margin-bottom: 1rem"
@@ -505,6 +614,50 @@
                     </button>
                   </div>
                   <div class="slide-overlay"></div>
+                  <div class="uniform-rail-art" aria-hidden="true">
+                    <svg viewBox="0 0 520 360" role="presentation">
+                      <defs>
+                        <linearGradient id="uniform-shirt" x1="0" y1="0" x2="1" y2="1">
+                          <stop offset="0" stop-color="#f7f8fa" />
+                          <stop offset="1" stop-color="#cbd3df" />
+                        </linearGradient>
+                        <linearGradient id="uniform-pe" x1="0" y1="0" x2="1" y2="1">
+                          <stop offset="0" stop-color="#1473c9" />
+                          <stop offset="1" stop-color="#063a7b" />
+                        </linearGradient>
+                        <linearGradient id="uniform-trousers" x1="0" y1="0" x2="1" y2="1">
+                          <stop offset="0" stop-color="#253750" />
+                          <stop offset="1" stop-color="#111d31" />
+                        </linearGradient>
+                      </defs>
+                      <ellipse cx="270" cy="323" rx="220" ry="19" fill="#061a35" opacity=".25" />
+                      <path d="M35 46h450" fill="none" stroke="#f4c84c" stroke-width="8" stroke-linecap="round" />
+                      <path d="M70 46v255M450 46v255" fill="none" stroke="#c4d1e2" stroke-width="7" stroke-linecap="round" opacity=".65" />
+                      <g class="uniform-swing uniform-swing-pe">
+                        <path d="M122 49c0-14 22-14 22 0v15" fill="none" stroke="#dce6f2" stroke-width="4" stroke-linecap="round" />
+                        <path d="M101 79l32-16 32 16-10 15-14-8v10h-18V86l-14 8z" fill="none" stroke="#f5d36b" stroke-width="4" stroke-linejoin="round" />
+                        <path d="M107 92l-30 13-16 39 25 10 12-22-5 102h85l-5-102 12 22 25-10-16-39-30-13-18 20h-24z" fill="url(#uniform-pe)" stroke="#d5e6fa" stroke-width="3" stroke-linejoin="round" />
+                        <path d="M119 94l14 18 14-18M133 112v118" fill="none" stroke="#f5d36b" stroke-width="3" />
+                        <path d="M153 153h22v23h-22z" fill="#f5d36b" opacity=".95" />
+                        <text x="157" y="168" fill="#103b70" font-size="9" font-family="Arial, sans-serif" font-weight="700">STI</text>
+                      </g>
+                      <g class="uniform-swing uniform-swing-classic">
+                        <path d="M238 49c0-14 22-14 22 0v15" fill="none" stroke="#dce6f2" stroke-width="4" stroke-linecap="round" />
+                        <path d="M217 79l32-16 32 16-10 15-14-8v10h-18V86l-14 8z" fill="none" stroke="#f5d36b" stroke-width="4" stroke-linejoin="round" />
+                        <path d="M223 92l-30 13-16 39 25 10 12-22-5 102h85l-5-102 12 22 25-10-16-39-30-13-18 20h-24z" fill="url(#uniform-shirt)" stroke="#ffffff" stroke-width="3" stroke-linejoin="round" />
+                        <path d="M235 94l14 18 14-18M249 112v118" fill="none" stroke="#0a397b" stroke-width="3" />
+                        <path d="M269 153h22v23h-22z" fill="#0a397b" />
+                        <text x="273" y="168" fill="#ffffff" font-size="9" font-family="Arial, sans-serif" font-weight="700">STI</text>
+                      </g>
+                      <g class="uniform-swing uniform-swing-trousers">
+                        <path d="M350 49c0-14 22-14 22 0v15" fill="none" stroke="#dce6f2" stroke-width="4" stroke-linecap="round" />
+                        <path d="M329 79l32-16 32 16-10 15-14-8v10h-18V86l-14 8z" fill="none" stroke="#f5d36b" stroke-width="4" stroke-linejoin="round" />
+                        <path d="M331 99h62l-3 36-7 101h-24l-2-78-6 78h-24l-1-101z" fill="url(#uniform-trousers)" stroke="#d5e6fa" stroke-width="3" stroke-linejoin="round" />
+                        <path d="M332 111h60M357 135l-5 98M373 135l6 98" fill="none" stroke="#91a8c3" stroke-width="2" opacity=".8" />
+                      </g>
+                    </svg>
+                    <span class="rail-art-caption">STI uniforms, ready for you</span>
+                  </div>
                 </div>
 
                 <div
@@ -588,7 +741,7 @@
                   <h3>Featured Proware Stock</h3>
                   <a
                     href="#"
-                    style="font-weight: 600; color: var(--sti-blue)"
+                    class="section-link"
                     onclick="
                       switchPage('stock');
                       return false;
@@ -1393,6 +1546,10 @@
     <div
       class="modal-overlay"
       id="product-details-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="popup-product-name"
+      aria-hidden="true"
       onclick="handleModalBackdropClick(event, 'product-details-modal')"
     >
       <div class="modal-content">
@@ -1427,7 +1584,7 @@
               STI Academic Polo Uniform
             </h2>
 
-            <div class="flex align-center gap-2" style="margin-bottom: 1rem">
+            <div class="flex align-center gap-2 popup-stock-status">
               <span class="badge badge-success" id="popup-product-stock"
                 >IN STOCK</span
               >
@@ -1461,7 +1618,7 @@
                 <span>Check Stock by Size:</span>
                 <span
                   id="popup-selected-size-stock"
-                  style="color: var(--sti-blue)"
+                  style="color: var(--sti-blue-text)"
                   >M &bull; 18 pcs</span
                 >
               </div>
