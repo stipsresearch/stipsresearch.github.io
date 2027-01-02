@@ -4,6 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>STIPS - STI Proware Stock Checker</title>
+    <meta name="theme-color" content="#0A397B" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icons/stips-192.png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="./icons/stips-180.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <script>
       try {
         const savedTheme = localStorage.getItem("stips_theme");
@@ -111,14 +117,39 @@
             <li><span aria-hidden="true">✓</span> Store info</li>
           </ul>
           <div class="login-banner-footer">
-            &copy; 2026 STIPS &bull; STI Ortigas-Cainta Proware
+            <span>&copy; 2026 STIPS &bull; STI Ortigas-Cainta Proware</span>
           </div>
         </div>
 
         <!-- Right Login Form -->
         <div class="login-form-side">
           <div class="login-header">
-            <p class="login-form-eyebrow">YOUR PROWARE ACCOUNT</p>
+            <div class="login-header-top">
+              <p class="login-form-eyebrow">YOUR PROWARE ACCOUNT</p>
+              <button
+                type="button"
+                class="login-install-app"
+                id="login-install-app"
+                title="Install STIPS"
+                aria-label="Install STIPS"
+                onclick="installStipsApp()"
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect x="5" y="2" width="14" height="20" rx="2"></rect>
+                  <path d="M12 6v8m-3-3 3 3 3-3M10 18h4"></path>
+                </svg>
+              </button>
+            </div>
             <h3 id="auth-heading">Welcome Back</h3>
             <p id="auth-description">
               Sign in to check stock and size availability.
@@ -177,7 +208,7 @@
                 type="email"
                 id="auth-email"
                 class="input-control"
-                placeholder="example@gmail.com"
+                placeholder="example@ortigas-cainta.sti.edu.ph"
                 autocomplete="email"
                 required
               />
@@ -336,6 +367,30 @@
                 >
                   <circle cx="12" cy="12" r="4"></circle>
                   <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path>
+                </svg>
+              </button>
+              <button
+                type="button"
+                class="btn-icon"
+                id="portal-install-app"
+                title="Install STIPS"
+                aria-label="Install STIPS"
+                onclick="installStipsApp()"
+                hidden
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect x="5" y="2" width="14" height="20" rx="2"></rect>
+                  <path d="M12 6v8m-3-3 3 3 3-3M10 18h4"></path>
                 </svg>
               </button>
 

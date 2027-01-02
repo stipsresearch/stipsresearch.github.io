@@ -217,6 +217,7 @@ const pageActivationFrames = new WeakMap();
 // Initialize app on page load
 document.addEventListener("DOMContentLoaded", () => {
   initializeThemeToggle();
+  initializePwaInstall();
   loadSavedData();
   syncUserProfileUI();
   renderAllViews();
@@ -612,6 +613,81 @@ function toggleTheme() {
   }
 }
 
+let deferredInstallPrompt = null;
+
+function updateInstallButtons() {
+  const installed =
+    window.matchMedia("(display-mode: standalone)").matches ||
+    navigator.standalone === true;
+  const loginButton = document.getElementById("login-install-app");
+  const portalButton = document.getElementById("portal-install-app");
+  if (loginButton) loginButton.hidden = installed;
+  if (portalButton) portalButton.hidden = installed;
+}
+
+function initializePwaInstall() {
+  updateInstallButtons();
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    updateInstallButtons();
+  });
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    updateInstallButtons();
+    showNotification("STIPS was installed on this device.", "success");
+  });
+
+  const isSecureContext =
+    window.location.protocol === "https:" ||
+    (window.location.protocol === "http:" &&
+      ["localhost", "127.0.0.1"].includes(window.location.hostname));
+  if (!("serviceWorker" in navigator) || !isSecureContext) return;
+
+  navigator.serviceWorker
+    .register("./service-worker.js")
+    .catch((error) => {
+      console.error("Could not register the STIPS service worker:", error);
+    });
+}
+
+async function installStipsApp() {
+  if (
+    window.matchMedia("(display-mode: standalone)").matches ||
+    navigator.standalone === true
+  ) {
+    showNotification("STIPS is already installed on this device.", "info");
+    return;
+  }
+
+  if (!deferredInstallPrompt) {
+    const isAppleMobile =
+      /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    showNotification(
+      isAppleMobile
+        ? "In Safari, tap Share, then choose Add to Home Screen."
+        : "Open your browser menu and choose Install app or Add to Home Screen if available.",
+      "info",
+    );
+    return;
+  }
+
+  const installPrompt = deferredInstallPrompt;
+  deferredInstallPrompt = null;
+  updateInstallButtons();
+  try {
+    await installPrompt.prompt();
+    await installPrompt.userChoice;
+  } catch (error) {
+    console.error("Could not install the STIPS app:", error);
+    showNotification(
+      "STIPS could not be installed. Try the install option in your browser menu.",
+      "warning",
+    );
+  }
+}
+
 let supabaseClient = null;
 let authMode = "signin";
 let calendarLoadToken = 0;
@@ -842,10 +918,27 @@ async function handleMicrosoftLogin() {
     );
     return;
   }
+  const isSecureOrigin =
+    window.location.protocol === "https:" ||
+    (window.location.protocol === "http:" &&
+      ["localhost", "127.0.0.1"].includes(window.location.hostname));
+  if (!isSecureOrigin) {
+    setAuthConfigStatus(
+      window.location.protocol === "file:"
+        ? "Microsoft sign-in cannot return to a file:// page. Run python -m http.server 8000 in the project folder, open http://localhost:8000, and allow http://localhost:8000/** in Supabase Auth > URL Configuration > Redirect URLs."
+        : "Microsoft sign-in requires the deployed HTTPS site or localhost during development.",
+      true,
+    );
+    return;
+  }
+
   try {
     const { error } = await supabaseClient.auth.signInWithOAuth({
       provider: "azure",
-      options: { scopes: "email" },
+      options: {
+        scopes: "email",
+        redirectTo: `${window.location.origin}${window.location.pathname}`,
+      },
     });
     if (error) throw error;
   } catch (error) {
