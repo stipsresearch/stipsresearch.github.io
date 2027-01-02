@@ -743,7 +743,8 @@ html[data-theme="dark"] .theme-toggle .theme-icon-sun {
     z-index: 1;
     display: block;
     width: min(100%, 600px);
-    height: 290px;
+    height: auto;
+    max-height: 390px;
     align-self: center;
     overflow: visible;
     margin: -0.25rem 0 -0.4rem;
@@ -757,6 +758,10 @@ html[data-theme="dark"] .theme-toggle .theme-icon-sun {
 .login-garment-classic {
     animation-delay: -1.7s;
     animation-duration: 5.2s;
+}
+.login-garment-trousers {
+    animation-delay: -2.5s;
+    animation-duration: 4.4s;
 }
 @keyframes login-garment-sway {
     from { transform: rotate(-2deg); }
@@ -819,7 +824,7 @@ html[data-theme="dark"] .theme-toggle .theme-icon-sun {
     justify-content: center;
     min-height: 0;
     overflow-y: auto;
-    scrollbar-gutter: stable;
+    scrollbar-gutter: auto;
 }
 .login-view.signup-mode .login-form-side {
     justify-content: flex-start;
